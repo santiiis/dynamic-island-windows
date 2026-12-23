@@ -21,6 +21,38 @@ public partial class MainWindow
     private const uint ABM_QUERYPOS = 0x00000002;
     private const uint ABM_SETPOS = 0x00000003;
     private const uint ABE_TOP = 1;
+    private const uint ABE_BOTTOM = 3;
+
+    private enum Strip { None, Top, Bottom }
+    private Strip _stripSide;
+    /// <summary>Inner (top) edge of the bottom strip (DIP), as Windows granted it; null when the strip is not at the bottom.</summary>
+    private double? _stripBottom;
+
+    private bool StripActive => _settings.ReserveTopSpace && WantedStrip() != Strip.None;
+
+    /// <summary>Which edge needs reserved space for where the user put the island.</summary>
+    private Strip WantedStrip()
+    {
+        if (_settings.Attach is "left" or "right" or "taskbar") return Strip.None;
+        if (_settings.Docked) return Strip.Top;
+        double k = Dpi;
+        var a = Anchor();
+        var b = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)(a.X * k), (int)(a.Y * k))).Bounds;
+        double top = a.Y - 20;
+        if (top <= b.Top / k + 80) return Strip.Top;
+        if (top + CompactHeight * UiScale >= b.Bottom / k - 160) return Strip.Bottom;
+        return Strip.None;
+    }
+
+    private void SyncStrip()
+    {
+        if (!_settings.ReserveTopSpace)
+        {
+            if (_topAppBarRegistered) DisableFixedTopAppBar();
+            return;
+        }
+        if (WantedStrip() != _stripSide) UpdateFixedTopAppBarPosition();
+    }
     private const int ABN_POSCHANGED = 0x00000001;
     private const uint MONITOR_DEFAULTTONEAREST = 2;
 
@@ -87,6 +119,8 @@ public partial class MainWindow
             if (!_topAppBarRegistered && _topAppBarHwnd == IntPtr.Zero) return;
             hwndToRemove = _topAppBarHwnd;
             _topAppBarRegistered = false;
+            _stripSide = Strip.None;
+            _stripBottom = null;
         }
 
         if (hwndToRemove != IntPtr.Zero)
@@ -123,7 +157,7 @@ public partial class MainWindow
     /// <summary>Recalculates and applies the reserved top strip height for the current monitor and DPI.</summary>
     public void UpdateFixedTopAppBarPosition()
     {
-        if (_shutDown || _fullscreenHidden || !_topAppBarRegistered || _topAppBarHwnd == IntPtr.Zero) return;
+        if (_shutDown || _fullscreenHidden || _topAppBarHwnd == IntPtr.Zero) return;
         if (!Dispatcher.CheckAccess())
         {
             Dispatcher.BeginInvoke(UpdateFixedTopAppBarPosition, DispatcherPriority.Normal);
@@ -132,27 +166,54 @@ public partial class MainWindow
         if (_topAppBarUpdating) return;
 
         _topAppBarUpdating = true;
+        double? oldBottom = _stripBottom;
+        var oldSide = _stripSide;
         try
         {
+            var side = WantedStrip();
+            if (side == Strip.None)
+            {
+                if (_topAppBarRegistered)
+                {
+                    var gone = NewTopAppBarData(_topAppBarHwnd);
+                    SHAppBarMessage(ABM_REMOVE, ref gone);
+                    _topAppBarRegistered = false;
+                }
+                _stripSide = Strip.None;
+                _stripBottom = null;
+                return;
+            }
+            if (!_topAppBarRegistered)
+            {
+                var added = NewTopAppBarData(_topAppBarHwnd);
+                SHAppBarMessage(ABM_NEW, ref added);
+                _topAppBarRegistered = true;
+            }
+
             var dpi = VisualTreeHelper.GetDpi(this);
             double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
-            int heightPx = Math.Max(1, (int)Math.Ceiling(TopReservedHeightDip * scaleY));
+            double heightDip = side == Strip.Top ? TopReservedHeightDip : CompactHeight * UiScale + 2 * EdgeGap;
+            int heightPx = Math.Max(1, (int)Math.Ceiling(heightDip * scaleY));
 
             var bounds = GetTopAppBarMonitorBounds();
             var abd = NewTopAppBarData(_topAppBarHwnd);
-            abd.uEdge = ABE_TOP;
+            abd.uEdge = side == Strip.Top ? ABE_TOP : ABE_BOTTOM;
             abd.rc = new Native.RECT
             {
                 Left = bounds.Left,
-                Top = bounds.Top,
+                Top = side == Strip.Top ? bounds.Top : bounds.Bottom - heightPx,
                 Right = bounds.Right,
-                Bottom = bounds.Top + heightPx
+                Bottom = side == Strip.Top ? bounds.Top + heightPx : bounds.Bottom
             };
 
             SHAppBarMessage(ABM_QUERYPOS, ref abd);
-            // Windows may shift rc.Top downward if another AppBar is above us; preserve exact requested height.
-            abd.rc.Bottom = abd.rc.Top + heightPx;
+            // Windows moves the rect past the taskbar and other AppBars; keep the requested height.
+            if (side == Strip.Top) abd.rc.Bottom = abd.rc.Top + heightPx;
+            else abd.rc.Top = abd.rc.Bottom - heightPx;
             SHAppBarMessage(ABM_SETPOS, ref abd);
+
+            _stripSide = side;
+            _stripBottom = side == Strip.Bottom ? abd.rc.Top / scaleY : null;
         }
         catch (Exception ex)
         {
@@ -161,6 +222,13 @@ public partial class MainWindow
         finally
         {
             _topAppBarUpdating = false;
+            if (oldSide != _stripSide)
+            {
+                ClearTopStripClip();
+                _shrinkTimer.Start();   // the folded window takes its new height and clip
+            }
+            if (oldBottom != _stripBottom)
+                Dispatcher.BeginInvoke(() => FollowEdge(animate: true), DispatcherPriority.Background);
         }
     }
 

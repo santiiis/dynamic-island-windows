@@ -31,7 +31,7 @@ public partial class MainWindow
     private void UpdateYield(Native.POINT cursor)
     {
         if (!_settings.YieldToCursor || _mode != Mode.Compact || _dragging || _hidden || _fullscreenHidden || !Island.IsVisible
-            || (_settings.ReserveTopSpace && !_fullscreenFront && !_gameMode))
+            || (StripActive && !_fullscreenFront && !_gameMode))
         {
             if (_yield.Reset()) StopYield(reopen: false);
             return;

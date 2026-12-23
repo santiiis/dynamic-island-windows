@@ -26,6 +26,8 @@ public class UpdaterTests
     [Theory]
     [InlineData("v2.0.1", "2.0.0", true)]
     [InlineData("2.0.1", "2.0.0", true)]
+    [InlineData("v2.5.1-santi", "2.5.0", true)]
+    [InlineData("v2.5.1-santi", "2.5.1", false)]
     [InlineData("v2.1", "2.0.9", true)]
     [InlineData("v2.0.0", "2.0.0", false)]
     [InlineData("v1.9.9", "2.0.0", false)]
@@ -33,6 +35,18 @@ public class UpdaterTests
     [InlineData("nightly", "2.0.0", false)]
     public void ANewerVersionIsAnUpdate(string tag, string current, bool update) =>
         Assert.Equal(update, Updater.Parse(Release(tag), Version.Parse(current)) != null);
+
+    [Theory]
+    [InlineData("v2.5.1-santi", "2.5.1")]
+    [InlineData("2.5.1-santi.2", "2.5.1")]
+    [InlineData("v2.5.1+build.7", "2.5.1")]
+    [InlineData("nightly", null)]
+    public void ReleaseTagsMayHaveAReadableSuffix(string tag, string? expected)
+    {
+        var parsed = Updater.TryParseReleaseVersion(tag, out var version);
+        Assert.Equal(expected != null, parsed);
+        if (expected != null) Assert.Equal(Version.Parse(expected), version);
+    }
 
     [Fact]
     public void TheInstallerAndItsDigestAreFound()

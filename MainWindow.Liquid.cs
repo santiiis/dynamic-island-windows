@@ -100,7 +100,7 @@ public partial class MainWindow
             double scale = UiScale;
             double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value + _magX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value + _magY.Value;
             double w = Island.ActualWidth, h = Island.ActualHeight, r = Radius(h);
-            bool clampToStrip = _settings.ReserveTopSpace && _mode == Mode.Compact;
+            bool clampToStrip = StripActive && _mode == Mode.Compact;
             double stripBottomLocal = clampToStrip ? (TopReservedHeightDip - IslandTopMargin) / scale : double.PositiveInfinity;
             double dx = x < 0 ? x : x > w ? x - w : 0;      // how far outside the pill
             double dy = y > h ? y - h : y < 0 ? y : 0;
@@ -143,12 +143,12 @@ public partial class MainWindow
         // the body goes part of the way; attached to the screen edge it stays put, and floating it never
         // climbs higher than the gap above it
         double follow = Attached ? 0 : MotionSpec.ReachBody;
-        double maxBodyDown = _settings.ReserveTopSpace && _mode == Mode.Compact
+        double maxBodyDown = StripActive && _mode == Mode.Compact
             ? Math.Max(0, (TopReservedHeightDip - IslandTopMargin) / Math.Max(0.1, UiScale) - Island.ActualHeight)
             : double.PositiveInfinity;
         double bx = vx * follow, by = Math.Clamp(vy * follow, -Math.Max(0, IslandTopMargin - 2), maxBodyDown);
         if (Attached) my = 0;
-        else if (_settings.ReserveTopSpace && _mode == Mode.Compact && my > maxBodyDown) my = maxBodyDown;
+        else if (StripActive && _mode == Mode.Compact && my > maxBodyDown) my = maxBodyDown;
         bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05
                        || Math.Abs(_magX.Target - mx) + Math.Abs(_magY.Target - my) > 0.2;
         _magX.Target = mx; _magY.Target = my;

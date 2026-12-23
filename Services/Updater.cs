@@ -84,7 +84,7 @@ public static class Updater
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
-        if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest)) return null;
+        if (!TryParseReleaseVersion(tag, out var latest)) return null;
         latest = new Version(latest.Major, latest.Minor, Math.Max(0, latest.Build));
         if (latest < current || latest == current && !prerelease) return null;   // a beta takes the release of its own number
 
@@ -102,6 +102,21 @@ public static class Updater
         }
         var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? ReleasesPage : ReleasesPage;
         return new UpdateInfo(latest, tag, url, size, sha, page);
+    }
+
+    /// <summary>Parses a GitHub release tag such as v2.5.1 or v2.5.1-santi into its numeric update version.</summary>
+    internal static bool TryParseReleaseVersion(string? tag, out Version version)
+    {
+        version = new Version(0, 0);
+        if (string.IsNullOrWhiteSpace(tag)) return false;
+
+        var text = tag.Trim().TrimStart('v', 'V');
+        int suffix = text.IndexOfAny(['-', '+']);
+        if (suffix >= 0) text = text[..suffix];
+        if (!Version.TryParse(text, out var parsed)) return false;
+
+        version = new Version(parsed.Major, parsed.Minor, Math.Max(0, parsed.Build));
+        return true;
     }
 
     /// <summary>Download the installer to a temp file and verify it. Reports 0..1.</summary>

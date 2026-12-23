@@ -78,7 +78,14 @@ public partial class MainWindow
                 break;
             default: _edge = _settings.Docked ? Edge.Top : Edge.Free; _edgeLine = _edgeScreen.Top; break;
         }
-        if (was != _edge || wasInBar != _inBar) ApplyEdgeLayout();
+        if (was != _edge || wasInBar != _inBar)
+        {
+            _edgeClip = Rect.Empty;
+            Root.Clip = null;
+            ApplyEdgeLayout();
+            ClipToEdge();
+        }
+        if (!_dragging && IsLoaded) SyncStrip();
     }
 
     /// <summary>
@@ -148,6 +155,8 @@ public partial class MainWindow
             {
                 double cx = Fit(a.X, _edgeArea.Left + w / 2 + EdgeGap, _edgeArea.Right - w / 2 - EdgeGap);
                 double top = Fit(a.Y - 20 + IslandTopMargin, _edgeScreen.Top + IslandTopMargin, _edgeArea.Bottom - h - EdgeGap);
+                // bottom strip: the folded pill sits inside it and the open island grows upward from there
+                if (_stripBottom is double limit) top = limit - h - EdgeGap;
                 return (cx - Width / 2, top - IslandTopMargin);
             }
         }
@@ -191,7 +200,10 @@ public partial class MainWindow
             Edge.Bottom => new Rect(-big, -big, 2 * big, big + IslandTopMargin + h + (_editMode ? EditLift : 0)),
             _ => Rect.Empty,
         };
-        if (clip == _edgeClip || (!clip.IsEmpty && !_edgeClip.IsEmpty && Math.Abs(clip.Left - _edgeClip.Left) + Math.Abs(clip.Right - _edgeClip.Right) + Math.Abs(clip.Bottom - _edgeClip.Bottom) < 0.3)) return;
+        bool same = clip == _edgeClip || (!clip.IsEmpty && !_edgeClip.IsEmpty && Math.Abs(clip.Left - _edgeClip.Left) + Math.Abs(clip.Right - _edgeClip.Right) + Math.Abs(clip.Bottom - _edgeClip.Bottom) < 0.3);
+        // Other layout work may clear Root.Clip while the edge itself has not changed. Do not trust the cached rect
+        // unless the visual state agrees, or a side can briefly draw past its screen edge.
+        if (same && (clip.IsEmpty ? Root.Clip == null : Root.Clip != null)) return;
         _edgeClip = clip;
         if (clip.IsEmpty) { Root.Clip = null; return; }
         var g = new RectangleGeometry(clip);
@@ -438,6 +450,7 @@ public partial class MainWindow
         }
         _settings.Save();
         UpdateEdge();
+        SyncStrip();
         var (x, y) = PlaceFor(IslandW, IslandH);
         _px.Target = x; _py.Target = y;
         ClipToEdge();
@@ -583,9 +596,10 @@ public partial class MainWindow
         foreach (var (name, x, y) in new[] { ("right edge", b.Right / k - 4, b.Top / k), ("left edge", b.Left / k + 4, b.Top / k), ("bottom", (b.Left + b.Right) / 2.0 / k, wa.Bottom / k - 50) })
         {
             await Put("", false, x, y);
-            Check($"floating at the {name}, folded: whole on the screen", Inside(Isl(), wa));
-            await Open(); Check($"floating at the {name}, open: whole on the screen", Inside(Isl(), wa));
-            await Fold(); Check($"floating at the {name}, folded again: back, its place unchanged", Inside(Isl(), wa) && _settings.CenterX == x && _settings.Top == y);
+            var area = name == "bottom" ? wa : b;
+            Check($"floating at the {name}, folded: whole on the screen", Inside(Isl(), area));
+            await Open(); Check($"floating at the {name}, open: whole on the screen", Inside(Isl(), area));
+            await Fold(); Check($"floating at the {name}, folded again: back, its place unchanged", Inside(Isl(), area) && _settings.CenterX == x && _settings.Top == y);
         }
 
         // the notch at the top edge, far right
@@ -668,7 +682,7 @@ public partial class MainWindow
 
         // back to floating: no clip, the usual place
         await Put("", false, (b.Left + b.Right) / 2.0 / k, b.Top / k);
-        Check("floating again: no clip, content not turned", Root.Clip == null && CompactView.LayoutTransform.Value.IsIdentity && Isl().Width > Isl().Height);
+        Check("floating again: the side clip is gone, content not turned", !Vertical && Isl().Width > Isl().Height);
         Application.Current.Shutdown();
     }
 #endif

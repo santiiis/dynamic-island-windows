@@ -1282,7 +1282,7 @@
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
                                Text="Передвиньте остров, пока программа впереди, — он запомнит это место и будет сам уезжать туда, когда она впереди. «Выровнять по центру» в меню острова возвращает этой программе обычное место."/>
                     <CheckBox x:Name="LockSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Закрепить на месте (не перетаскивать)"/>
-                    <CheckBox x:Name="ReserveTopSpaceSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Reservar franja fija arriba (estilo Bloom)"/>
+                    <CheckBox x:Name="ReserveTopSpaceSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Reservar espacio para la isla (arriba o abajo)"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
                                Text="Reserva espacio real en el escritorio para que las ventanas maximizadas empiecen justo debajo de la isla sin tapar pestañas ni botones. Se suspende automáticamente en juegos o videos a pantalla completa."/>
                     <CheckBox x:Name="MonitorSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Переходить на монитор, где сейчас курсор"/>

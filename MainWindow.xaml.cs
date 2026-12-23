@@ -3849,7 +3849,7 @@ public partial class MainWindow : Window
         _shrinkTimer.Stop();
         if (_composed) return;   // nothing is copied per frame: it keeps its full size, and resizing it could flicker
         if (_dragging || (_rendering && !(_w.IsSettled && _h.IsSettled)) || _mode is not (Mode.Compact or Mode.Toast) || Island.IsMouseOver) return;
-        double h = _mode == Mode.Compact && _settings.ReserveTopSpace
+        double h = _mode == Mode.Compact && StripActive
             ? Math.Ceiling(TopReservedHeightDip * UiScale)
             : Math.Min(FullWindowHeight, Math.Max(CompactWindowHeight * UiScale, Math.Ceiling(IslandTopMargin + Math.Max(Island.Height, _h.Target) * UiScale + PillRoom)));
         if (Math.Abs(Height - h) > 1) Height = h;
@@ -4018,6 +4018,9 @@ public partial class MainWindow : Window
     {
         Root.Clip = null;
         Root.ClipToBounds = false;
+        // This temporary strip clip may have replaced the clip that keeps an attached side inside its screen.
+        // Restore that edge clip immediately instead of leaving a right/left island able to paint past its edge.
+        ClipToEdge();
         // Restore full shadow when leaving Compact/strip clip; never overwrite ShadowHost.Clip (ShapeChanged owns the EvenOdd cutout).
         IslandShadow.BlurRadius = 34;
         IslandShadow.ShadowDepth = 6;
@@ -4026,7 +4029,7 @@ public partial class MainWindow : Window
 
     private void ApplyTopStripClip()
     {
-        if (_mode == Mode.Compact && _settings.ReserveTopSpace && _w.IsSettled && _h.IsSettled)
+        if (_mode == Mode.Compact && StripActive && _w.IsSettled && _h.IsSettled)
         {
             double stripH = TopReservedHeightDip;
             double rootW = Math.Max(ActualWidth, Width > 0 ? Width : 900) + 400;
