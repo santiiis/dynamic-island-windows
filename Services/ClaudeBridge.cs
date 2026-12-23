@@ -101,13 +101,28 @@ public sealed class ClaudeBridge
         }
     }
 
+    /// <summary>Stops listening: the agents' hooks then find the island closed and ask in their terminal.</summary>
+    public void Stop()
+    {
+        var l = _listener;
+        _listener = null;
+        try { l?.Stop(); }
+        catch (ObjectDisposedException) { /* closed already: nothing listens, as wanted */ }
+    }
+
     private async Task LoopAsync()
     {
         while (_listener?.IsListening == true)
         {
             HttpListenerContext ctx;
             try { ctx = await _listener.GetContextAsync(); }
-            catch { return; }
+            catch (Exception e)
+            {
+                if (_listener?.IsListening != true) return;   // stopped: the end
+                Log.Write("claude bridge: " + e.GetType().Name + ": " + e.Message + " — listening on");
+                await Task.Delay(200);
+                continue;
+            }
             _ = Task.Run(() => HandleAsync(ctx));
         }
     }
@@ -125,8 +140,10 @@ public sealed class ClaudeBridge
             using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
             var body = await reader.ReadToEndAsync();
             var json = JsonNode.Parse(body) as JsonObject ?? new JsonObject();
-            var project = Path.GetFileName((json["cwd"]?.GetValue<string>() ?? "").TrimEnd('\\', '/'));
-            var agent = ctx.Request.QueryString["src"] == "codex" ? "Codex" : "Claude Code";
+            // Antigravity names its folders in workspacePaths, its cwd can be empty
+            var folder = json["cwd"]?.GetValue<string>() is { Length: > 0 } cwd ? cwd : json["workspacePaths"] is JsonArray ws && ws.Count > 0 ? ws[0]?.GetValue<string>() ?? "" : "";
+            var project = Path.GetFileName(folder.TrimEnd('\\', '/'));
+            var agent = ctx.Request.QueryString["src"] switch { "codex" => "Codex", "antigravity" => "Antigravity", _ => "Claude Code" };
 
             // "Check" in Settings ran the installed hook: it got here, nothing to show
             if (json["atoll_check"] is JsonValue check && check.TryGetValue<string>(out var nonce)) { CheckArrived?.Invoke(nonce); goto answer; }
@@ -175,7 +192,12 @@ public sealed class ClaudeBridge
                 }
                 case "/notify":
                 {
-                    var evt = json["hook_event_name"]?.GetValue<string>() ?? "";
+                    var evt = json["hook_event_name"]?.GetValue<string>() ?? json["hookEventName"]?.GetValue<string>() ?? "";
+                    if (agent == "Antigravity")
+                    {
+                        if (evt == "Stop" && AntigravityNotice(json, project) is { } n) Notified?.Invoke(n);
+                        break;
+                    }
                     if (evt == "PostToolUse")
                     {
                         ClaudePlan.Snapshot? plan;
@@ -209,6 +231,23 @@ public sealed class ClaudeBridge
             ctx.Response.Close();
         }
         catch { /* the hook gave up before the answer */ }
+    }
+
+    /// <summary>
+    /// Antigravity's run ended: "finished" only when it is done for good (fully idle, not about to go on), "error"
+    /// when it broke off; a cancel by the user or a run that goes on says nothing. The message is the task it was given.
+    /// </summary>
+    internal static Notice? AntigravityNotice(JsonObject json, string project)
+    {
+        bool Bool(string k) => json[k] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+        string Text(string k) => json[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+        if (Bool("continuationActive")) return null;
+        var reason = Text("terminationReason");
+        if (reason == "USER_CANCELED") return null;
+        if (reason == "ERROR" || Text("error").Length > 0)
+            return new Notice("error", L.T("Antigravity: ошибка"), Text("error").Length > 0 ? Text("error") : Text("lastUserInput"), project, "Antigravity");
+        if (json["fullyIdle"] is JsonValue && !Bool("fullyIdle")) return null;   // background work still running: it will stop again
+        return new Notice("stop", L.T("Antigravity закончил"), Text("lastUserInput"), project, "Antigravity");
     }
 
     private static string Describe(string? tool, JsonNode? input)

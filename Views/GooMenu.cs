@@ -23,7 +23,7 @@ public sealed class GooMenu : FrameworkElement
     private sealed class S(double x, double k = 400, double c = 30)
     {
         public double X = x, V, T = x, K = k, C = c;
-        public void Tune(double k, double c) { K = k; C = Motion.Reduced ? 2 * Math.Sqrt(k) : c; }
+        public void Tune(double k, double c) { K = k; C = Motion.Calm ? 2 * Math.Sqrt(k) : c; }
         public void Step(double dt) { double a = -K * (X - T) - C * V; V += a * dt; X += V * dt; }
         public bool Still(double eps) => Math.Abs(X - T) < eps && Math.Abs(V) < eps * 20;
     }

@@ -180,8 +180,12 @@ public sealed class MusicRecordView : Grid
         {
             if (Math.Abs(v - _target) < 0.0005) return;
             _target = v;
-            if (Motion.Reduced) { BeginAnimation(ValueProperty, null); Value = v; return; }
-            BeginAnimation(ValueProperty, new DoubleAnimation(v, TimeSpan.FromMilliseconds(250)) { EasingFunction = new CubicBezierEase(0.645, 0.045, 0.355, 1) });
+            // out of sight (the island folded, another tab) the ring is set, not animated: a quarter-second animation
+            // four times a second kept the window drawing at the screen's rate for nothing
+            if (Motion.Reduced || !IsVisible) { BeginAnimation(ValueProperty, null); Value = v; return; }
+            var a = new DoubleAnimation(v, TimeSpan.FromMilliseconds(250)) { EasingFunction = new CubicBezierEase(0.645, 0.045, 0.355, 1) };
+            Timeline.SetDesiredFrameRate(a, 30);
+            BeginAnimation(ValueProperty, a);
         }
 
         protected override void OnRender(DrawingContext dc)
@@ -216,7 +220,7 @@ public sealed class MusicRecordView : Grid
 public sealed class MusicBarsView : StackPanel
 {
     private readonly List<(ScaleTransform Scale, double Min, double Max, double Seconds, double Delay)> _bars = [];
-    private bool _playing, _moving;
+    private bool _playing, _moving, _following;
 
     public MusicBarsView() : this(24) { }
 
@@ -261,9 +265,29 @@ public sealed class MusicBarsView : StackPanel
         return x - Math.Floor(x);
     }
 
+    /// <summary>The bars follow the song's sound (<see cref="Push"/>) instead of their own pattern, or go back to it.</summary>
+    public void Follow(bool follow)
+    {
+        if (follow == _following) return;
+        _following = follow;
+        _moving = !_moving;   // moved again from the start
+        Move();
+    }
+
+    /// <summary>The bars at these levels (0..1, bass on the left), from the sound itself.</summary>
+    public void Push(float[] levels)
+    {
+        if (!_following || !_playing) return;
+        for (int i = 0; i < _bars.Count && i < levels.Length; i++)
+        {
+            var (scale, min, _, _, _) = _bars[i];
+            scale.ScaleY = min * 0.6 + (1 - min * 0.6) * levels[i];
+        }
+    }
+
     private void Move()
     {
-        bool want = _playing && IsVisible && !Motion.Reduced;
+        bool want = _playing && IsVisible && !Motion.Reduced && !_following;
         if (want == _moving) return;
         _moving = want;
         foreach (var (scale, min, max, seconds, delay) in _bars)

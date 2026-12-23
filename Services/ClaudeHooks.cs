@@ -32,9 +32,29 @@ public static class ClaudeHooks
     private static bool UseExe => !AppPackage.IsPackaged && Environment.ProcessPath is { } p && p.EndsWith("DynamicIsland.exe", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The command a hook for this event runs.</summary>
-    internal static string HookCommand(string evt, bool codex = false) => UseExe
-        ? $"\"{Environment.ProcessPath}\" --hook {evt}{(codex ? " --src codex" : "")}"
-        : $"powershell -NoProfile -ExecutionPolicy Bypass -File \"{ScriptPath}\" {evt}{(codex ? " codex" : "")}";
+    internal static string HookCommand(string evt, bool codex = false) => HookCommand(evt, codex ? "codex" : "claude");
+
+    /// <summary>
+    /// The command a hook for this event of this agent (claude, codex, antigravity) runs. Antigravity doesn't say
+    /// which shell runs it: the exe's path goes without quotes when it has no spaces (its short form if it has), so
+    /// it runs the same in cmd and in PowerShell.
+    /// </summary>
+    internal static string HookCommand(string evt, string src)
+    {
+        if (!UseExe) return $"powershell -NoProfile -ExecutionPolicy Bypass -File \"{ScriptPath}\" {evt}{(src == "claude" ? "" : " " + src)}";
+        var exe = Environment.ProcessPath!;
+        if (src == "antigravity" && exe.Contains(' ') && Native.ShortPath(exe) is { } shortExe && !shortExe.Contains(' ')) exe = shortExe;
+        var path = src == "antigravity" && !exe.Contains(' ') ? exe : $"\"{exe}\"";
+        return $"{path} --hook {evt}{(src == "claude" ? "" : " --src " + src)}";
+    }
+
+    /// <summary>The Store version runs the script: a copy of it where the agents can reach it.</summary>
+    internal static void CopyScriptIfUsed()
+    {
+        if (UseExe) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(ScriptPath)!);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", Marker), ScriptPath, overwrite: true);
+    }
 
     /// <summary>One of the island's hook entries: the script (up to 2.0.0) or the exe.</summary>
     internal static bool IsOurs(string? text) => text != null &&
@@ -52,8 +72,8 @@ public static class ClaudeHooks
     /// <summary>Keep the installed hook script up to date with this version of the app.</summary>
     public static void RefreshScript()
     {
-        bool claude = IsInstalled, codex = CodexHooks.IsInstalled;
-        if (!claude && !codex) return;
+        bool claude = IsInstalled, codex = CodexHooks.IsInstalled, antigravity = AntigravityHooks.IsInstalled;
+        if (!claude && !codex && !antigravity) return;
         try
         {
             if (!UseExe)
@@ -65,6 +85,7 @@ public static class ClaudeHooks
             // before 2.0 have no PostToolUse, so the island can't show Claude's plan: add it
             if (claude && (InstalledCommand("Stop") != HookCommand("Stop") || !HasPlanHook())) { Install(); Log.Write("claude hooks: now " + HookCommand("<event>")); }
             if (codex && CodexHooks.InstalledCommand() != HookCommand("Stop", codex: true)) { CodexHooks.Install(); Log.Write("codex hooks: now " + HookCommand("<event>", codex: true)); }
+            if (antigravity && AntigravityHooks.InstalledCommand() != HookCommand("Stop", "antigravity")) { AntigravityHooks.Install(); Log.Write("antigravity hooks: now " + HookCommand("<event>", "antigravity")); }
         }
         catch (Exception e) { Log.Write("claude hooks: refresh failed: " + e.Message); }
     }
@@ -176,7 +197,7 @@ public static class ClaudeHooks
     private static bool HasPlanHook()
     {
         try { return Load()["hooks"] is JsonObject h && IsOurs(h["PostToolUse"]?.ToJsonString()); }
-        catch (Exception e) { Log.Write("claude hooks: read: " + e.Message); return true; }
+        catch (Exception e) { Log.Write("claude hooks: read: " + e.Message); return false; }   // unknown is not "installed"
     }
 
     public static void Uninstall()

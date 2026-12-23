@@ -22,7 +22,7 @@ public sealed class JellySlider : Slider
     private sealed class S(double x, double k, double c)
     {
         public double X = x, V, T = x, K = k, C = c;
-        public void Tune((double K, double C) s) { K = s.K; C = Motion.Reduced ? 2 * Math.Sqrt(s.K) : s.C; }
+        public void Tune((double K, double C) s) { K = s.K; C = Motion.Calm ? 2 * Math.Sqrt(s.K) : s.C; }
         public void Step(double dt) { double a = -K * (X - T) - C * V; V += a * dt; X += V * dt; }
         public bool Still(double eps) => Math.Abs(X - T) < eps && Math.Abs(V) < eps * 10;
     }

@@ -26,7 +26,7 @@ public partial class MainWindow
     /// strength). The glass's picture reaches that much lower: cut at the island's own bottom, its blur faded to
     /// 0.81 at the tip of a drip and the dripping part looked thinner than the rest.
     /// </summary>
-    private double DripRoom => Liquid && _settings.MusicWaves && !_settings.Docked ? Math.Ceiling(10.2 * LiquidK) : 0;
+    private double DripRoom => Liquid && _settings.MusicWaves && !Attached ? Math.Ceiling(10.2 * LiquidK) : 0;
     private double _frostHalf = 200, _frostHeight = 80;
     private byte[]? _frostPixels;
     private long _frostSig;
@@ -44,6 +44,7 @@ public partial class MainWindow
         ("ocean", L.T("Океан"), ["#00C6FF", "#0072FF", "#00E0B0"]),
         ("neon", L.T("Неон"), ["#39FF14", "#00F0FF", "#FF00E5"]),
         ("mono", L.T("Иней"), ["#FFFFFF", "#8E8E93", "#D1D1D6"]),
+        ("festive", L.T("Праздник"), ["#E5383B", "#FFC94D", "#C81D25"]),
     ];
 
     private void InitGlass()
@@ -56,6 +57,11 @@ public partial class MainWindow
         SetupAura();
         UpdatePageDots();
         ApplyTabIconsMode();
+        // the character comes and goes, the clock and the chosen tab's name change width, the island morphs: the
+        // icons are fitted again
+        HeaderRight.SizeChanged += (_, _) => FitTabStrip();
+        TabStrip.SizeChanged += (_, _) => FitTabStrip();
+        ExpandedView.SizeChanged += (_, _) => FitTabStrip();
     }
 
     // ================================================================ fill: tint + transparent bottom
@@ -78,6 +84,7 @@ public partial class MainWindow
     private void ApplyGlass()
     {
         UpdateGlassFill();
+        SyncWidgetTint();   // the widgets' live glass takes the island's tint
         ApplyCaptureExclusion();
         FrostHost.Visibility = IslandGlass ? Visibility.Visible : Visibility.Collapsed;
         if (IslandGlass) CaptureFrost();
@@ -107,17 +114,25 @@ public partial class MainWindow
         // liquid glass: one even pane (only a docked one meets the screen edge solid), folded or open
         bool liquid = overPicture && !photo && LiquidGlass;
         if (liquid) { c = LiquidTintColor(c); body = bottom = LiquidAlpha(); }
-        if (liquid && FrostLens.Effect is Views.GlassEffect lens)
+        if (liquid && FrostLens.Effect is Views.LiquidLensEffect lens)
         {
             // the lens tints its own picture, thinner along the rim so the bending shows; the fill only takes the mouse
             var to = Color.FromArgb((byte)Math.Round(body * 255), c.R, c.G, c.B);
-            lens.BeginAnimation(Views.GlassEffect.TintProperty, new ColorAnimation(to, TimeSpan.FromMilliseconds(fade && !Services.Motion.Reduced ? 200 : 0)));
+            lens.BeginAnimation(Views.LiquidLensEffect.TintProperty, new ColorAnimation(to, TimeSpan.FromMilliseconds(fade && !Services.Motion.Reduced ? 200 : 0)));
             body = bottom = 1 / 255.0;
         }
 
         Color A(double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);
-        var fill = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
-        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !_settings.Docked ? body : 1), 0));          // the top meets the screen edge: solid
+        // from the edge it is attached to outward (folded on a side, the pill lies along that edge)
+        var (fillFrom, fillTo) = _edge switch
+        {
+            Edge.Bottom when !_inBar => (new Point(0.5, 1), new Point(0.5, 0)),
+            Edge.Left when _mode == Mode.Compact => (new Point(0, 0.5), new Point(1, 0.5)),
+            Edge.Right when _mode == Mode.Compact => (new Point(1, 0.5), new Point(0, 0.5)),
+            _ => (new Point(0.5, 0), new Point(0.5, 1)),
+        };
+        var fill = new LinearGradientBrush { StartPoint = fillFrom, EndPoint = fillTo };
+        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !TopNotch ? body : 1), 0));          // the top edge of the screen meets it: solid
         fill.GradientStops.Add(new GradientStop(A(body), 0.14));
         fill.GradientStops.Add(new GradientStop(A(body), 0.5));
         fill.GradientStops.Add(new GradientStop(A(bottom), 1));
@@ -178,7 +193,9 @@ public partial class MainWindow
     private void ApplyCaptureExclusion()
     {
         bool hide = HideFromCapture;
-        if (_sideToast != null) _sideToast.HideFromCapture = hide;   // the notice beside the open island goes along
+        if (_sideToast != null) _sideToast.HideFromCapture = hide;
+        if (_snowfall != null) _snowfall.HideFromCapture = hide;   // the notice beside the open island goes along
+        if (_atelierPanel != null) _atelierPanel.HideFromCapture = hide;
         if (_hwnd == IntPtr.Zero || _excluded == hide) return;
         _excluded = hide;
         if (!Native.SetWindowDisplayAffinity(_hwnd, _excluded == true ? Native.WDA_EXCLUDEFROMCAPTURE : 0))
@@ -235,7 +252,7 @@ public partial class MainWindow
         // (in steps of 16: a picture of a new size each frame would mean a new bitmap each frame)
         double above = moving ? Math.Clamp(Math.Floor((top.Y - SystemParameters.VirtualScreenTop * Dpi) / k / 16) * 16, 0, FrostMoveMargin) : 0;
         var want = new FrostWant(top.X - wr.Left, top.Y - wr.Top, islandW / 2 + margin, above + islandH + margin + DripRoom, above, islandW, islandH,
-                                 k, LiquidGlass ? 2 : 4, _excluded != true, _mode != Mode.Compact || moving, _frostGen);
+                                 k, LiquidGlass ? 2 : 4, _excluded != true, moving || Island.IsMouseOver, _frostGen);
         var was = _frostWant;
         if (want == was) return;
         _frostWant = want;
@@ -511,7 +528,7 @@ public partial class MainWindow
         }
         FrostHost.BeginAnimation(OpacityProperty, null);
         FrostHost.Opacity = 1;
-        SetFrostCovers(true);
+        SetFrostCovers(true, fade: !Services.Motion.Reduced);   // the first picture (at start, after a game): the fill thins over it, no pop
         return true;
     }
 
@@ -545,7 +562,9 @@ public partial class MainWindow
         IslandShadowPath.Data = g;
         ShadowHost.Width = width;
         ShadowHost.Height = Math.Max(1, Island.Height);
-        var outside = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(-200, -200, width + 400, Island.Height + 400)), g);
+        // a box with the outline as a hole by the even-odd rule: the same clip as box minus outline, without working out
+        // their difference every frame the island moves (a sum on the render thread, each frame)
+        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd, Children = { new RectangleGeometry(new Rect(-200, -200, width + 400, Island.Height + 400)), g } };
         outside.Freeze();
         ShadowHost.Clip = outside;
         FrostHost.Clip = g;
@@ -701,7 +720,7 @@ public partial class MainWindow
 
     private void TabArea_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (_settings.TabIcons == "always") return;
+        if (_settings.TabIcons == "always" || _atelier && _atelierPart == "tabs") return;   // the Atelier keeps the icons out to be chosen
         // a short grace period: crossing a gap between icons must not flicker the strip
         _iconsHide.Tick -= HideIconsTick;
         _iconsHide.Tick += HideIconsTick;
@@ -759,7 +778,63 @@ public partial class MainWindow
         });
     }
 
+    private bool _fittingTabs;
+
+    /// <summary>
+    /// The tab icons share the header's row with its right side (the character, the menu button, the clock) and
+    /// must stop short of it: on a narrow page they close up, and if that is not enough the chosen tab drops its name.
+    /// While the island grows or shrinks to a page the icons follow its width; the name goes by the page's own, so
+    /// the spring's overshoot doesn't make it blink.
+    /// </summary>
+    private void FitTabStrip()
+    {
+        if (_fittingTabs) return;
+        _fittingTabs = true;
+        try
+        {
+            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            HeaderRight.Measure(any);
+            double right = HeaderRight.DesiredSize.Width + 10;
+            double page = CurrentPage.Width - right;
+            double now = ExpandedView.ActualWidth > 0 ? Math.Min(page, ExpandedView.ActualWidth - right) : page;
+            double StripAt(double pad, bool name) { SqueezeTabs(pad, name); TabStrip.Measure(any); return TabStrip.DesiredSize.Width; }
+            bool named = StripAt(5, true) <= page;
+            double over = StripAt(10, named) - now;
+            if (over > 0) SqueezeTabs(Math.Max(5, 10 - over / (2 * Math.Max(1, PageTabs.Count(t => t.IsChecked != true)))), named);
+        }
+        finally { _fittingTabs = false; }
+    }
+
+    /// <summary>The side padding of the tabs not chosen (10 is the template's own), and whether the chosen one shows its name.</summary>
+    private void SqueezeTabs(double pad, bool name)
+    {
+        foreach (var tab in AllPageTabs)
+        {
+            tab.ApplyTemplate();
+            if (tab.Template?.FindName("Pad", tab) is Border b)
+            {
+                if (pad >= 10 || tab.IsChecked == true) { b.ClearValue(Border.PaddingProperty); b.ClearValue(MinWidthProperty); }
+                else { b.Padding = new Thickness(pad, 7, pad, 7); b.MinWidth = 2 * pad + 14; }
+            }
+            if (tab.Template?.FindName("Label", tab) is UIElement label)
+            {
+                if (name) label.ClearValue(VisibilityProperty);
+                else label.Visibility = Visibility.Collapsed;
+                // the strip is measured right away: each element up to it would answer with its size from before
+                for (var d = (DependencyObject)label; d != null && d != TabStrip; d = VisualTreeHelper.GetParent(d)) (d as UIElement)?.InvalidateMeasure();
+            }
+        }
+        TabStrip.InvalidateMeasure();
+    }
+
     // ================================================================ settings: sidebar, look controls
+
+    /// <summary>Opens the settings page that holds this element (pages are found by what is on them, not by their place).</summary>
+    private void ShowSettingsPageOf(FrameworkElement element)
+    {
+        foreach (RadioButton nav in SettingsNav.Children)
+            if (SettingsSections.Children[SettingsNav.Children.IndexOf(nav)] is FrameworkElement sec && (sec == element || sec.IsAncestorOf(element))) { nav.IsChecked = true; return; }
+    }
 
     private void BuildSettingsNav()
     {
@@ -813,9 +888,9 @@ public partial class MainWindow
 
     private void RefreshLookControls()
     {
-        foreach (var card in new[] { StyleDocked, StyleFloating })
+        foreach (var card in new[] { StyleDocked, StyleFloating, StyleSide, StyleTaskbar })
         {
-            bool on = ((string)card.Tag == "dock") == _settings.Docked;
+            bool on = (string)card.Tag == PlacementTag;
             if (on) card.SetResourceReference(Border.BorderBrushProperty, "AccentBlue");
             else card.BorderBrush = Brushes.Transparent;
         }
@@ -827,10 +902,20 @@ public partial class MainWindow
         LiquidTintSlider.Label = L.T("Плотность стекла");
         LiquidTintSlider.Format = v => $"{v:0}%";
         LiquidTintSlider.Value = SceneTint;
+        // the lens's own sliders: liquid glass only, and only where its shader runs
+        bool lens = _settings.Scene == "liquid" && _settings.Glass && FrostLens.Effect is Views.LiquidLensEffect;
+        foreach (var (slider, label, value) in new[] { (LiquidBevelSlider, L.T("Глубина края"), _settings.LiquidBevel), (LiquidBendSlider, L.T("Сила линзы"), _settings.LiquidBend),
+                                                       (LiquidRainbowSlider, L.T("Радужный край"), _settings.LiquidRainbow), (LiquidFrostSlider, L.T("Матовость"), _settings.LiquidFrost) })
+        {
+            slider.Visibility = lens ? Visibility.Visible : Visibility.Collapsed;
+            slider.Label = label;
+            slider.Format = v => $"{v:0}%";
+            slider.Value = value;
+        }
         FadeSwitch.Visibility = liquid ? Visibility.Collapsed : Visibility.Visible;
         TintLabel.Text = $"{_settings.GlassTint}%";
         FadeSwitch.IsChecked = _settings.BottomFade;
-        BounceSwitch.IsChecked = _settings.Bouncy;
+        RefreshMotionChoice();
         (_settings.FastAnimations ? SpeedFast : SpeedNormal).IsChecked = true;
         (_settings.TabIcons == "always" ? IconsAlways : IconsHover).IsChecked = true;
         foreach (RadioButton chip in AuraChips.Children)
@@ -839,9 +924,7 @@ public partial class MainWindow
 
     private void StyleCard_Click(object sender, MouseButtonEventArgs e)
     {
-        _settings.Docked = (string)((FrameworkElement)sender).Tag == "dock";
-        ApplyDock(animate: true);
-        SavePosition();
+        SetPlacement((string)((FrameworkElement)sender).Tag);
         RefreshLookControls();
         PlayChromatic(5);
     }
@@ -867,6 +950,19 @@ public partial class MainWindow
         UpdateGlassFill();
     }
 
+    private void LiquidLens_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        int v = (int)Math.Round(e.NewValue);
+        if (_settingsLoading || !IsLoaded) return;
+        if (sender == LiquidBevelSlider) _settings.LiquidBevel = v;
+        else if (sender == LiquidBendSlider) _settings.LiquidBend = v;
+        else if (sender == LiquidRainbowSlider) _settings.LiquidRainbow = v;
+        else if (sender == LiquidFrostSlider) _settings.LiquidFrost = v;
+        _settings.SaveSoon();
+        PlaceFrost(Island.ActualWidth, Island.ActualHeight);
+        StepLens(0);
+    }
+
     private void ChangeTint(int delta)
     {
         _settings.GlassTint = Math.Clamp(_settings.GlassTint + delta, 20, 100);
@@ -882,11 +978,27 @@ public partial class MainWindow
         ApplyGlass();
     }
 
-    private void Bounce_Click(object sender, RoutedEventArgs e)
+    /// <summary>The motion choice as it is; with Windows' animations off it shows "Выкл", can't be changed, and says why.</summary>
+    private void RefreshMotionChoice()
     {
-        _settings.Bouncy = BounceSwitch.IsChecked == true;
+        bool system = Services.Motion.SystemReduced;
+        string level = system ? "off" : Services.Motion.Level;
+        foreach (RadioButton r in MotionChoice.Children) r.IsChecked = (string)r.Tag == level;
+        MotionChoice.IsEnabled = !system;
+        MotionChoice.Opacity = system ? 0.5 : 1;
+        MotionSystemNote.Visibility = system ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void MotionLevel_Checked(object sender, RoutedEventArgs e)
+    {
+        var level = (string)((FrameworkElement)sender).Tag;
+        if (_settingsLoading || !IsLoaded || Services.Motion.SystemReduced || level == Services.Motion.Level) return;
+        _settings.MotionLevel = level;
+        _settings.Bouncy = level == "full";   // an older version reading these settings keeps the closest feel
         _settings.Save();
-        if (_settings.Bouncy) Reveal(SettingsSections, 0.97, 0, 0); // show what it feels like
+        ApplyMotionLevel();
+        Remeasure();   // the jelly's room above and below comes or goes with it
+        if (level == "full") Reveal(SettingsSections, 0.97, 0, 0); // show what it feels like
     }
 
     private void Speed_Checked(object sender, RoutedEventArgs e)

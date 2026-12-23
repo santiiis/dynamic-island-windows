@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using DynamicIsland.Services;
@@ -11,9 +11,6 @@ namespace DynamicIsland;
 /// <summary>Caps Lock and the keyboard layout: a short notice on the island when either changes.</summary>
 public partial class MainWindow
 {
-    [DllImport("user32.dll")] private static extern short GetKeyState(int key);
-    [DllImport("user32.dll")] private static extern IntPtr GetKeyboardLayout(uint threadId);
-
     private bool? _capsWas;
     private int _layoutWas;
 
@@ -21,7 +18,8 @@ public partial class MainWindow
     private void WatchKeyboard()
     {
         if (_demoMedia != null) return;
-        bool caps = (GetKeyState(0x14) & 1) != 0;
+        SyncLayoutFix();
+        bool caps = (Native.GetKeyState(0x14) & 1) != 0;
         if (_capsWas != null && caps != _capsWas && _settings.ShowCapsLock)
             ShowKeyPill("", caps ? L.T("Caps Lock включён") : L.T("Caps Lock выключен"), null,
                         caps ? Color.FromRgb(0xFF, 0x9F, 0x0A) : null);
@@ -31,9 +29,10 @@ public partial class MainWindow
         var fg = Native.GetForegroundWindow();
         if (fg == IntPtr.Zero) return;
         uint thread = Native.GetWindowThreadProcessId(fg, out _);
-        int lang = (int)((long)GetKeyboardLayout(thread) & 0xFFFF);
+        int lang = (int)((long)Native.GetKeyboardLayout(thread) & 0xFFFF);
         if (lang == 0) return;
-        if (_layoutWas != 0 && lang != _layoutWas && _settings.ShowKeyboardLayout)
+        // the layout fix switches it itself, and says so in its own note
+        if (_layoutWas != 0 && lang != _layoutWas && _settings.ShowKeyboardLayout && DateTime.Now - _fixShownAt > TimeSpan.FromSeconds(2))
         {
             string code = "", name = "";
             try
@@ -58,13 +57,15 @@ public partial class MainWindow
     private Grid? _keyBar;
     private Border? _keyBarFill;
     private string _keyKind = "";
+    private Action? _keyClick;   // the pill can be clicked (the layout fix: put the word back)
     private readonly System.Windows.Threading.DispatcherTimer _keyTimer = new() { Interval = TimeSpan.FromMilliseconds(1300) };
 
     /// <summary>
     /// Caps Lock / layout: a small pill next to the island (below it when the island is open) instead of
     /// a notice on the island itself, so whatever the island shows keeps working and nothing folds.
+    /// With onClick it can be clicked, and stays a little longer for it.
     /// </summary>
-    private void ShowKeyPill(string glyph, string title, string? sub, Color? accent, double? level = null, string kind = "")
+    private void ShowKeyPill(string glyph, string title, string? sub, Color? accent, double? level = null, string kind = "", Action? onClick = null)
     {
         if (_hidden || _fullscreenHidden || !IsLoaded) return;
         if (_keyLayer == null)
@@ -93,13 +94,20 @@ public partial class MainWindow
             _keyPill.SetResourceReference(Border.BorderBrushProperty, "GlassRim");
             _keyPill.BorderThickness = new Thickness(1);
             _keyLayer.Children.Add(_keyPill);
-            _keyTimer.Tick += (_, _) =>
+            _keyTimer.Tick += (_, _) => HideKeyPill();
+            _keyPill.MouseLeftButtonUp += (_, e) =>
             {
-                _keyTimer.Stop();
-                var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(220));
-                _keyPill!.BeginAnimation(OpacityProperty, fade);
+                var click = _keyClick;
+                if (click == null) return;
+                e.Handled = true;
+                HideKeyPill();
+                click();
             };
         }
+        _keyClick = onClick;
+        _keyLayer.IsHitTestVisible = onClick != null;
+        _keyPill!.Cursor = onClick != null ? Cursors.Hand : null;
+        _keyTimer.Interval = TimeSpan.FromMilliseconds(onClick != null ? 4500 : 1300);
         _keyIcon!.Text = glyph;
         _keyTitle!.Text = title;
         _keySub!.Text = sub ?? "";
@@ -135,5 +143,23 @@ public partial class MainWindow
         ((ScaleTransform)_keyPill.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, pop);
         _keyTimer.Stop();
         _keyTimer.Start();
+    }
+
+    private void HideKeyPill()
+    {
+        _keyTimer.Stop();
+        _keyClick = null;
+        if (_keyLayer == null || _keyPill == null) return;
+        _keyLayer.IsHitTestVisible = false;
+        _keyPill.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(220)));
+    }
+
+    /// <summary>The cursor is over a pill that can be clicked: the click mustn't take the keyboard from the window typed in.</summary>
+    private bool OverClickablePill()
+    {
+        if (_keyClick == null || _keyPill == null || !_keyPill.IsVisible || PresentationSource.FromVisual(_keyPill) == null) return false;
+        Native.GetCursorPos(out var p);
+        var at = _keyPill.PointFromScreen(new Point(p.X, p.Y));
+        return at.X >= 0 && at.Y >= 0 && at.X <= _keyPill.ActualWidth && at.Y <= _keyPill.ActualHeight;
     }
 }

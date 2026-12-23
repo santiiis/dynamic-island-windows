@@ -13,6 +13,45 @@ public sealed class WidgetTodo
     public bool Done { get; set; }
 }
 
+/// <summary>An outfit: the island's whole look under a name, put on by hand or by a rule (a program in front, hours).</summary>
+public sealed class IslandOutfit
+{
+    public string Name { get; set; } = "";
+    public Dictionary<string, string> Atelier { get; set; } = [];
+    public int Roundness { get; set; } = 100;
+    public int Scale { get; set; } = 100;
+    public int Extra { get; set; }
+    public string PillClock { get; set; } = "time";
+    public bool Clock12 { get; set; }
+    public bool Seconds { get; set; }
+    public string PillRight { get; set; } = "weather";
+    public string TabIcons { get; set; } = "hover";
+    public string Character { get; set; } = "eyes";
+    public string Font { get; set; } = "";
+    public string ThemeId { get; set; } = "";
+    public bool Dark { get; set; } = true;
+    public string Island { get; set; } = "#000000";
+    public string Accent { get; set; } = "";
+    public string Aura { get; set; } = "aurora";
+    public string Scene { get; set; } = "";
+    /// <summary>Put on while one of these programs is in front ("photoshop, steam").</summary>
+    public string Apps { get; set; } = "";
+    /// <summary>Put on from this hour to that one (-1: no hours).</summary>
+    public int From { get; set; } = -1;
+    public int To { get; set; } = -1;
+}
+
+/// <summary>A rule for the notices of one program or one sender (found in the program's name or in the title).</summary>
+public sealed class NotifyRule
+{
+    public string Match { get; set; } = "";
+    /// <summary>The edge's colour, #RRGGBB ("": the program's own).</summary>
+    public string Color { get; set; } = "";
+    public bool Mute { get; set; }
+    public bool HideText { get; set; }
+    public bool Long { get; set; }
+}
+
 public sealed class Reminder
 {
     public string Title { get; set; } = "";
@@ -101,6 +140,29 @@ public sealed class Settings
     public bool ShowShadow { get; set; } = true;
     /// <summary>A ☰ button in the open island's header for the island's menu (besides the right click).</summary>
     public bool MenuButton { get; set; }
+    /// <summary>The New Year garland round the folded pill: "", "lights", "tinsel", "bulbs" or "stars".</summary>
+    public string? Garland { get; set; }
+    /// <summary>The New Year mood: "auto" (1 December to 14 January), "on" or "off".</summary>
+    public string? NewYearMode { get; set; }
+    public bool NewYearSnow { get; set; } = true;
+    /// <summary>Snow falls over the whole screen (and lands on the island), not just a few flakes round it.</summary>
+    public bool NewYearSnowfall { get; set; } = true;
+    public bool NewYearFrost { get; set; } = true;
+    /// <summary>Frost whatever the weather (else only while it is freezing outside).</summary>
+    public bool NewYearFrostAlways { get; set; }
+    /// <summary>A lighter snowfall: half the flakes, fewer frames (for a slower PC).</summary>
+    public bool NewYearSnowfallLight { get; set; }
+    public bool NewYearHats { get; set; } = true;
+    public bool NewYearFireworks { get; set; } = true;
+    public bool NewYearBells { get; set; }
+    /// <summary>Switched on before December: the year it was (it then lasts to 14 January), and the year it was offered.</summary>
+    public int NewYearEarlyYear { get; set; }
+    public int NewYearOffered { get; set; }
+    /// <summary>The year whose midnight fireworks have gone off already.</summary>
+    public int FireworksYear { get; set; }
+    /// <summary>The tree widget: the December the gifts belong to, and the days opened.</summary>
+    public int TreeSeason { get; set; }
+    public List<int> TreeOpened { get; set; } = [];
     /// <summary>Font family for the whole island ("" = the system one).</summary>
     public string Font { get; set; } = "";
     /// <summary>The clock: 12-hour, with seconds.</summary>
@@ -153,12 +215,28 @@ public sealed class Settings
     public List<string> LikedTracks { get; set; } = [];
     /// <summary>Where each liked track was playing (a service's name, see MusicSources): a click opens it there.</summary>
     public Dictionary<string, string> LikedFrom { get; set; } = [];
+    /// <summary>A liked track's own page (to play it at a click), where it could be found.</summary>
+    public Dictionary<string, string> LikedLinks { get; set; } = [];
+    /// <summary>Liked tracks that played in the island's own player: played there again.</summary>
+    public List<string> LikedHere { get; set; } = [];
     /// <summary>Light graphics for weak PCs: no frosted glass, glow, colour split or bulge. Null = decide by the hardware.</summary>
     public bool? LiteGraphics { get; set; }
+    /// <summary>
+    /// The island's window: "composed" (Windows puts it together from what the graphics card drew; only where the
+    /// graphics card draws it) or "layered" (the whole see-through window is copied for every change, as up to 2.4).
+    /// Empty = layered. Read at start.
+    /// </summary>
+    public string WindowMode { get; set; } = "";
     /// <summary>Tint strength over the frosted glass, 20…100 %.</summary>
     public int GlassTint { get; set; } = 72;
     /// <summary>Liquid glass: from clear (0) to nearly opaque (100). Its own value: GlassTint belongs to the other themes.</summary>
     public int LiquidTint { get; set; } = 50;
+    /// <summary>Liquid glass's lens, 0…100: how far in the rounded edge reaches, how strongly it bends, how much it
+    /// splits the colours, how frosted the middle is (100: as before 2.5, 0: clear all over).</summary>
+    public int LiquidBevel { get; set; } = 50;
+    public int LiquidBend { get; set; } = 50;
+    public int LiquidRainbow { get; set; } = 40;
+    public int LiquidFrost { get; set; } = 100;
     /// <summary>The same for the "Полупрозрачная" and "Матовая" themes.</summary>
     public int ClearTint { get; set; } = 70;
     public int MatteTint { get; set; } = 50;
@@ -166,8 +244,10 @@ public sealed class Settings
     public bool BottomFade { get; set; } = true;
     /// <summary>Shimmering colour along the lower edge when idle: none, aurora, sunset, ocean, neon, mono.</summary>
     public string Aura { get; set; } = "aurora";
-    /// <summary>Panels land with a small springy hop.</summary>
+    /// <summary>Panels land with a small springy hop (before 2.5: now <see cref="MotionLevel"/>, which it sets when that's not chosen).</summary>
     public bool Bouncy { get; set; } = true;
+    /// <summary>The island's motion: "off" (least, as with Windows' animations off), "calm" (no bounce, no wobble), "full"; null: from <see cref="Bouncy"/>.</summary>
+    public string? MotionLevel { get; set; }
     public bool FastAnimations { get; set; }
     /// <summary>Header: "hover" = page dots that turn into icons under the cursor, "always" = icons.</summary>
     public string TabIcons { get; set; } = "hover";
@@ -186,6 +266,8 @@ public sealed class Settings
     /// <summary>Files parked on the shelf (paths only, the files stay where they are).</summary>
     public List<string> Shelf { get; set; } = [];
     public List<Reminder> Reminders { get; set; } = [];
+    /// <summary>Reminders keep whether they rang (Notified): a missed one rings late. False only before 2.3.0 beta 3.</summary>
+    public bool RemindersRingOnce { get; set; }
     public bool PomodoroFocus { get; set; } = true;
     /// <summary>Pomodoro phases, minutes, and the sessions finished today.</summary>
     public int PomodoroWorkMin { get; set; } = 25;
@@ -232,6 +314,10 @@ public sealed class Settings
     public bool PlacePerApp { get; set; }
     /// <summary>Process name (lower case) → [centre x, top] in DIPs.</summary>
     public Dictionary<string, double[]> AppPlaces { get; set; } = [];
+    /// <summary>Attached to a side ("left", "right") or to the taskbar ("taskbar"); "" floats or sits at the top edge (Docked).</summary>
+    public string Attach { get; set; } = "";
+    /// <summary>Attached: the island's centre when it was put there (DIP): which screen, and where along the edge.</summary>
+    public double[]? AttachAt { get; set; }
 
     // Home tab, "build it yourself"
     public bool HomeActions { get; set; } = true;
@@ -253,6 +339,44 @@ public sealed class Settings
     /// <summary>Apps pinned to the row at the bottom of Home.</summary>
     public List<string> DockApps { get; set; } = [];
     public bool HomeApps { get; set; } = true;
+    /// <summary>The order the user put tiles in, by Ctrl + drag (the panel's name → its tiles' names).</summary>
+    public Dictionary<string, List<string>> TileOrder { get; set; } = [];
+    /// <summary>The Atelier's looks: element.property → value ("clock.font" → "Georgia", "pill.stroke" → "1.5"…).</summary>
+    public Dictionary<string, string> Atelier { get; set; } = [];
+    /// <summary>The one-time notice about the Atelier (Alt+click a part of the island) was shown.</summary>
+    public bool AtelierTipShown { get; set; }
+    /// <summary>From 23:00 to 7:00 the folded island dims and its chimes are quieter.</summary>
+    public bool NightDim { get; set; }
+    /// <summary>A message lights the island's edge in its app's colour for a moment.</summary>
+    public bool NotifyFlash { get; set; } = true;
+    public List<NotifyRule> NotifyRules { get; set; } = [];
+    /// <summary>Words that make a notice important: longer on the screen, with a sound, even in focus ("срочно, созвон").</summary>
+    public string ImportantWords { get; set; } = "";
+    public List<IslandOutfit> Outfits { get; set; } = [];
+    /// <summary>The outfit last put on by hand (shown as on).</summary>
+    public string OutfitOn { get; set; } = "";
+    /// <summary>The island as it was before a rule put an outfit on: put back when the rule ends.</summary>
+    public IslandOutfit? OutfitBefore { get; set; }
+    /// <summary>The folded island's gestures: the wheel (live, volume, track, none), a double click and the middle button.</summary>
+    public string WheelAction { get; set; } = "live";
+    public string DoubleClickAction { get; set; } = "none";
+    public string MiddleClickAction { get; set; } = "none";
+    /// <summary>A word typed in the wrong layout ("ghbdtn") is typed again in the right one after the space, and the layout switches.</summary>
+    public bool LayoutFix { get; set; } = true;
+    /// <summary>Programs (exe names) where the layout is never fixed.</summary>
+    public string LayoutFixApps { get; set; } = "";
+    /// <summary>Words never fixed: the ones put back by hand go here.</summary>
+    public string LayoutFixKeep { get; set; } = "";
+    /// <summary>At the PC for the first time in the morning: the weather, what to take, the day's first meeting.</summary>
+    public bool MorningCard { get; set; } = true;
+    /// <summary>In the evening, before an early meeting with no alarm before it: an offer to set one.</summary>
+    public bool EveningAlarm { get; set; } = true;
+    public DateTime MorningShownOn { get; set; }
+    public DateTime EveningShownOn { get; set; }
+    /// <summary>The sleep timer: what it does at the end (pause, sleep, shutdown).</summary>
+    public string SleepAction { get; set; } = "pause";
+    /// <summary>On Home, the weather before the music.</summary>
+    public bool HomeWeatherFirst { get; set; }
     /// <summary>Clean desktop: hide the desktop icons (undone on exit). The taskbar is left alone.</summary>
     public bool CleanDesktop { get; set; }
     public bool TaskbarWasAutoHide { get; set; }
@@ -270,6 +394,7 @@ public sealed class Settings
     /// <summary>When a real event last came from Claude Code's / Codex's hook (null = never since the hooks were set up).</summary>
     public DateTime? ClaudeLastEvent { get; set; }
     public DateTime? CodexLastEvent { get; set; }
+    public DateTime? AntigravityLastEvent { get; set; }
     private string _geminiKey = "", _geminiKeySealed = "";
 
     /// <summary>The Gemini key itself: kept in memory only, never written as text (see <see cref="GeminiVoiceApiKeySealed"/>).</summary>
@@ -331,6 +456,17 @@ public sealed class Settings
     public Dictionary<string, string> WidgetSizeOf { get; set; } = [];
     public Dictionary<string, string> WidgetAccentOf { get; set; } = [];
     public Dictionary<string, double> WidgetGlassOf { get; set; } = [];
+    /// <summary>Per widget, its own look: a picture behind it (path), its corner radius (DIP), its text's size (0.8..1.3) and font, a glowing edge (hex).</summary>
+    public Dictionary<string, string> WidgetPictureOf { get; set; } = [];
+    public Dictionary<string, double> WidgetRadiusOf { get; set; } = [];
+    public Dictionary<string, double> WidgetTextOf { get; set; } = [];
+    public Dictionary<string, string> WidgetFontOf { get; set; } = [];
+    public Dictionary<string, string> WidgetEdgeOf { get; set; } = [];
+    /// <summary>The folder widget: what is in it (apps, shortcuts, files, folders) and its name ("" = "Folder").</summary>
+    public List<string> FolderApps { get; set; } = [];
+    /// <summary>Starts in a row that followed one that never finished (light graphics stay on from the second).</summary>
+    public int StartRescues { get; set; }
+    public string FolderName { get; set; } = "";
     public bool WidgetTipShown { get; set; }
     /// <summary>The glass of the widgets: how much the rim bends the picture (0..1) and how soft the blur is (px).</summary>
     public double GlassRefraction { get; set; } = 0.6;
@@ -361,17 +497,25 @@ public sealed class Settings
 
     private const int CurrentVersion = 3;
 
+    /// <summary>
+    /// The file is there but could be neither read nor copied aside (held by a backup or an antivirus, no rights):
+    /// the defaults in memory never replace it this run — the user's alarms and reminders are read at the next start.
+    /// </summary>
+    internal static bool Untouchable { get; set; }
+    private static bool _toldUntouchable;
+
     internal static Settings Load()
     {
         Settings s;
         bool existed = File.Exists(FilePath);
         FirstRun = !existed;
+        Untouchable = false;
         string? plainKey = null;
         try
         {
             if (existed)
             {
-                var text = File.ReadAllText(FilePath);
+                var text = ReadPatiently(FilePath);
                 s = JsonSerializer.Deserialize<Settings>(text) ?? new Settings();
                 // up to 2.0.0 the Gemini key was written as plain text
                 plainKey = (JsonNode.Parse(text) as JsonObject)?["GeminiVoiceApiKey"]?.GetValue<string>();
@@ -380,7 +524,11 @@ public sealed class Settings
         }
         catch (Exception ex)
         {
-            Log.Write("settings: unreadable, starting fresh (" + ex.GetType().Name + ")");
+            // kept aside before anything is written over it: alarms, to-dos, widgets, keys can be got back from it
+            string kept = "";
+            try { kept = FilePath + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); File.Copy(FilePath, kept, overwrite: false); }
+            catch (Exception copy) { kept = "not kept: " + copy.GetType().Name; Untouchable = true; }
+            Log.Write("settings: unreadable, starting fresh (" + ex.GetType().Name + "), the old file: " + kept + (Untouchable ? "; nothing is saved over it this run" : ""));
             s = new Settings();
         }
         if (!string.IsNullOrEmpty(plainKey))
@@ -398,6 +546,16 @@ public sealed class Settings
             s.Version = CurrentVersion;
         }
         return s;
+    }
+
+    /// <summary>Read, waiting out a short hold on the file (a backup or an antivirus has it for a moment).</summary>
+    private static string ReadPatiently(string path)
+    {
+        for (int i = 0; ; i++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (i < 10) { Thread.Sleep(150); }
+        }
     }
 
     // ------------------------------------------------------------------ --safe
@@ -438,12 +596,23 @@ public sealed class Settings
     private Timer? _saveSoon;
     private int _saveSoonPending;
 
-    public void Save()
+    /// <summary>Written now; false when it could not be (the file held by another program): it is tried again in a few seconds.</summary>
+    public bool Save()
     {
         Interlocked.Exchange(ref _saveSoonPending, 0);
         _saveSoon?.Change(Timeout.Infinite, Timeout.Infinite);
-        if (ReadOnly) return;
-        Write(Snapshot());
+        if (ReadOnly) return true;
+        if (Write(Snapshot())) return true;
+        SaveAgainLater();
+        return false;
+    }
+
+    private void SaveAgainLater()
+    {
+        if (Untouchable) return;
+        Interlocked.Exchange(ref _saveSoonPending, 1);
+        _saveSoon ??= new Timer(_ => SaveSoonNow());
+        _saveSoon.Change(3000, Timeout.Infinite);
     }
 
     /// <summary>
@@ -472,7 +641,7 @@ public sealed class Settings
         string? json = null;
         try { json = dispatcher == null || dispatcher.CheckAccess() ? Snapshot() : dispatcher.Invoke(Snapshot); }
         catch (Exception ex) { Log.Write("settings: save soon: " + ex.GetType().Name); }
-        if (json != null) Write(json);
+        if (json != null && !Write(json)) SaveAgainLater();
     }
 
     private string Snapshot()
@@ -484,10 +653,16 @@ public sealed class Settings
         return json.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static void Write(string json)
+    private static bool Write(string json)
     {
         lock (WriteLock)
         {
+            if (Untouchable)
+            {
+                if (!_toldUntouchable) Log.Write("settings: not saved: the file on disk was never read, it is kept as it is");
+                _toldUntouchable = true;
+                return false;
+            }
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
@@ -495,8 +670,9 @@ public sealed class Settings
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, json);
                 File.Move(tmp, FilePath, overwrite: true);
+                return true;
             }
-            catch (Exception ex) { Log.Write("settings: not saved (" + ex.GetType().Name + ")"); }
+            catch (Exception ex) { Log.Write("settings: not saved (" + ex.GetType().Name + ")"); return false; }
         }
     }
 }

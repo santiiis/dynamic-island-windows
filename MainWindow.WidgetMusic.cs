@@ -20,7 +20,7 @@ public partial class MainWindow
 {
     /// <summary>Demo pictures: two apps, so the switcher shows.</summary>
     private IReadOnlyList<(string AppId, string Name, bool Playing)> MediaSessions() =>
-        Settings.ReadOnly ? [("Spotify.exe", "Spotify", true), ("chrome", "Chrome", false)] : _media.Sessions();
+        Settings.ReadOnly ? [("Spotify", "Spotify", true), ("chrome", "Chrome", false)] : _media.Sessions();
 
     private Action MusicWidget(Grid body, Border wash)
     {
@@ -85,7 +85,7 @@ public partial class MainWindow
             {
                 if (!track.IsMouseCaptured) return;
                 e.Handled = true; track.ReleaseMouseCapture(); knob(false);
-                if (_lastMedia?.Duration is { } d && d > TimeSpan.Zero && track.ActualWidth > 0) _ = _media.Seek(d * Math.Clamp(e.GetPosition(track).X / track.ActualWidth, 0, 1));
+                if (_playerMedia?.Duration is { } d && d > TimeSpan.Zero && track.ActualWidth > 0) _ = _media.Seek(d * Math.Clamp(e.GetPosition(track).X / track.ActualWidth, 0, 1));
             };
             track.LostMouseCapture += (_, _) => knob(false);
             timeline = (track, fill);
@@ -219,7 +219,7 @@ public partial class MainWindow
         Color? shownMood = null;
         return () =>
         {
-            var m = _lastMedia;
+            var m = _playerMedia;
             title.Text = m?.Title is { Length: > 0 } t ? t : L.T("Ничего не играет");
             artist.Text = m?.Artist ?? "";
             record?.SetPlaying(m?.IsPlaying == true);
@@ -312,8 +312,8 @@ public partial class MainWindow
     private float _demoPlayerVolume = 0.7f;
     /// <summary>The large music widget's card (the equaliser slides over it).</summary>
     private Grid? _musicCard;
-    private float PlayerVolume() => Settings.ReadOnly ? _demoPlayerVolume : Math.Clamp(_audio.GetVolume(_lastMedia?.AppId ?? "").Volume, 0, 1);
-    private void SetPlayerVolume(float v) { if (Settings.ReadOnly) _demoPlayerVolume = v; else _audio.SetVolume(_lastMedia?.AppId ?? "", v); }
+    private float PlayerVolume() => Settings.ReadOnly ? _demoPlayerVolume : Math.Clamp(_audio.GetVolume(_playerMedia?.AppId ?? "").Volume, 0, 1);
+    private void SetPlayerVolume(float v) { if (Settings.ReadOnly) _demoPlayerVolume = v; else _audio.SetVolume(_playerMedia?.AppId ?? "", v); }
 
     /// <summary>A new cover fades in over the old one (the old one goes once it is covered).</summary>
     private static void CoverSwap(Grid host, BitmapSource? art)
@@ -339,4 +339,44 @@ public partial class MainWindow
         public object Convert(object value, Type t, object p, System.Globalization.CultureInfo c) => value is double d ? d * k : 0.0;
         public object ConvertBack(object value, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
+
+#if DEBUG
+    /// <summary>
+    /// Test (--run musicwidgettest, with --cover): the music widget keeps showing a song paused for long (the island
+    /// hides it), and what Windows reports about the real players (names and whether they play, never the songs).
+    /// No command goes to a real player.
+    /// </summary>
+    private async Task RunMusicWidgetTestAsync()
+    {
+        Settings.ReadOnly = true;
+        await Task.Delay(5000);
+        var real = _media.Sessions();
+        Log.Write($"musicwidgettest: Windows reports {real.Count} player(s): {string.Join(", ", real.Select(x => x.Name + (x.Playing ? " (plays)" : "")))}; media ready {_media.Ready}");
+        AddWidget("music", pop: false);
+        await Task.Delay(1500);
+        string Shown()
+        {
+            if (!_widgets.TryGetValue("music", out var w)) return "(no widget)";
+            var texts = new List<string>();
+            void Walk(DependencyObject d) { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { var c = VisualTreeHelper.GetChild(d, i); if (c is TextBlock t && t.Text.Length > 0) texts.Add(t.Text); Walk(c); } }
+            Walk(w);
+            return string.Join(" | ", texts.Where(t => t.Length > 1 && t[0] < ''));   // the words, not the icon glyphs
+        }
+        _demoMedia = _demoMedia! with { IsPlaying = true }; _pausedSince = null; UpdateMediaUi(); TickWidgets();
+        string playing = Shown();
+        _demoMedia = _demoMedia with { IsPlaying = false }; UpdateMediaUi();
+        _pausedSince = DateTime.Now.AddMinutes(-3); UpdateMediaUi(); TickWidgets();
+        string paused = Shown();
+        bool islandHides = _lastMedia == null;
+        Log.Write($"musicwidgettest: playing: '{playing}'; paused 3 min: island hides it={islandHides}, widget: '{paused}' -> {(islandHides && paused.Contains(_demoMedia.Title) ? "ok" : "FAIL")}");
+
+        // the song changes while music plays (the beta's bug: the card kept the song it was added with)
+        _demoMedia = _demoMedia with { IsPlaying = true, Title = "Second Song Test", Artist = "Other Artist" }; _pausedSince = null; UpdateMediaUi();
+        int morphing = 0;
+        for (int i = 0; i < 25; i++) { await Task.Delay(100); if (Morphing) morphing++; }
+        string after = Shown();
+        Log.Write($"musicwidgettest: song changed, 2.5 s later the card shows '{after}' (the island was moving {morphing} of 25 looks) -> {(after.Contains("Second Song Test") ? "ok" : "FAIL")}");
+        Application.Current.Shutdown();
+    }
+#endif
 }

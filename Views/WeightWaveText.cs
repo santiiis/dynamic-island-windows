@@ -24,7 +24,7 @@ public sealed class WeightWaveText : FrameworkElement
     private sealed class S(double x, double k, double c)
     {
         public double X = x, V, T = x;
-        public double K = k, C = Motion.Reduced ? 2 * Math.Sqrt(k) : c;
+        public double K = k, C = Motion.Calm ? 2 * Math.Sqrt(k) : c;
         public void Step(double dt) { double a = -K * (X - T) - C * V; V += a * dt; X += V * dt; }
         public bool Still => Math.Abs(X - T) < 0.5 && Math.Abs(V) < 2;
     }
@@ -40,6 +40,9 @@ public sealed class WeightWaveText : FrameworkElement
     private double _clock;
     private TimeSpan _lastFrame, _lastDraw;
     private FormattedText? _ellipsis;
+    // a name too long for its place drifts left in a loop (a second copy follows), resting at the start
+    private const double Gap = 36, Speed = 30, Rest = 2.5;
+    private double _scroll, _wait = Rest;
 
     public string Text
     {
@@ -48,6 +51,8 @@ public sealed class WeightWaveText : FrameworkElement
         {
             if (value == _text) return;
             _text = value ?? "";
+            _scroll = 0;
+            _wait = Rest;
             Build();
             InvalidateMeasure();
             InvalidateVisual();
@@ -118,8 +123,14 @@ public sealed class WeightWaveText : FrameworkElement
     {
         base.OnMouseMove(e);
         _hover = true;
-        _focus.T = e.GetPosition(this).X / Math.Max(1, LineWidth());
+        _focus.T = (e.GetPosition(this).X + _scroll) / Math.Max(1, LineWidth());
         Start();
+    }
+
+    protected override void OnRenderSizeChanged(SizeChangedInfo info)
+    {
+        base.OnRenderSizeChanged(info);
+        Start();   // narrower now: the name may have to drift
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)
@@ -144,6 +155,11 @@ public sealed class WeightWaveText : FrameworkElement
         if (x is double at) _focus.T = at / Math.Max(1, LineWidth()); else _clock = 0;
         Start();
     }
+
+    private bool Drifts => !Motion.Reduced && _light.Length > 0 && LineWidth() > ActualWidth + 0.5;
+
+    /// <summary>Tests: how far the name has drifted (DIPs).</summary>
+    internal double TestScroll => _scroll;
 
     /// <summary>Tests: the boldest letter (index), how bold it is (0…1), whether frames run.</summary>
     internal (int Boldest, double MaxBlend, bool Moving) TestState
@@ -197,9 +213,18 @@ public sealed class WeightWaveText : FrameworkElement
             _weights[i].T = Light + (Bold - Light) * Math.Exp(-d * d);
             for (int s = 0; s < 4; s++) _weights[i].Step(dt / 4);
         }
+        bool drift = Drifts, moved = false;
+        if (drift && (_wait -= dt) <= 0)
+        {
+            _scroll += Speed * dt;
+            if (_scroll >= LineWidth() + Gap) { _scroll = 0; _wait = Rest; }   // the copy has come to where the name began
+            moved = true;
+        }
+        else if (!drift && _scroll != 0) { _scroll = 0; _wait = Rest; moved = true; }
+        bool resting = !sweeping && !_hover && _focus.Still && _weights.All(w => w.Still);
         // 30 frames a second are plenty for a swell this slow
-        if (_lastDraw == TimeSpan.Zero || (now - _lastDraw).TotalSeconds >= 1 / 31.0) { _lastDraw = now; InvalidateVisual(); }
-        if (!sweeping && !_hover && _focus.Still && _weights.All(w => w.Still)) { InvalidateVisual(); Stop(); }
+        if ((!resting || moved) && (_lastDraw == TimeSpan.Zero || (now - _lastDraw).TotalSeconds >= 1 / 31.0)) { _lastDraw = now; InvalidateVisual(); }
+        if (resting && !drift) { InvalidateVisual(); Stop(); }
     }
 
     // ------------------------------------------------------------------ drawing
@@ -213,6 +238,25 @@ public sealed class WeightWaveText : FrameworkElement
         double full = LineWidth();
         double ell = (_ellipsis?.WidthIncludingTrailingWhitespace ?? 0);
         bool cut = full > avail + 0.5;
+        if (cut && !Motion.Reduced)
+        {
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, avail, h)));
+            dc.PushOpacityMask(EdgeFade(avail, _scroll > 0.5));
+            for (double start = -_scroll; start < avail; start += full + Gap)
+            {
+                x = start;
+                for (int i = 0; i < _light.Length && x < avail; i++)
+                {
+                    double w = CellWidth(i);
+                    var (k, f) = Between(i);
+                    if (x + w > 0) Draw(dc, _faces[k][i], _faces[k + 1][i], f, Blend(i), x, h, fg, w);
+                    x += w;
+                }
+            }
+            dc.Pop();
+            dc.Pop();
+            return;
+        }
         for (int i = 0; i < _light.Length; i++)
         {
             double w = CellWidth(i);
@@ -225,6 +269,19 @@ public sealed class WeightWaveText : FrameworkElement
             Draw(dc, _faces[k][i], _faces[k + 1][i], f, Blend(i), x, h, fg, w);
             x += w;
         }
+    }
+
+    /// <summary>The edges fade where the name goes on past them: the right one always, the left one once it has moved.</summary>
+    private static LinearGradientBrush EdgeFade(double width, bool left)
+    {
+        double f = Math.Min(0.3, 14 / Math.Max(1, width));
+        var g = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(width, 0) };
+        g.GradientStops.Add(new GradientStop(left ? Colors.Transparent : Colors.Black, 0));
+        g.GradientStops.Add(new GradientStop(Colors.Black, f));
+        g.GradientStops.Add(new GradientStop(Colors.Black, 1 - f));
+        g.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
+        g.Freeze();
+        return g;
     }
 
     /// <summary>

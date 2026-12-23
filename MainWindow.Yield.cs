@@ -83,9 +83,8 @@ public partial class MainWindow
 
     private void ClickThrough(bool on)
     {
-        if (_hwnd == IntPtr.Zero) return;
-        int ex = Native.GetWindowLong(_hwnd, Native.GWL_EXSTYLE);
-        Native.SetWindowLong(_hwnd, Native.GWL_EXSTYLE, on ? ex | WS_EX_TRANSPARENT : ex & ~WS_EX_TRANSPARENT);
+        _yieldThrough = on;
+        ApplyClickThrough();
     }
 
     /// <summary>The program in front, by process name (lower case); null for the desktop, the taskbar, a minimized window.</summary>
@@ -115,7 +114,7 @@ public partial class MainWindow
     {
         if (app == _frontApp) return;
         _frontApp = app;
-        if (!_settings.PlacePerApp || _dragging || _hidden || _editMode) return;
+        if (!_settings.PlacePerApp || _settings.Attach != "" || _dragging || _hidden || _editMode) return;
         string? slot = app != null && _settings.AppPlaces.ContainsKey(app) ? app : null;
         if (slot == _placeOwner) return;
         _placeOwner = slot;
@@ -123,7 +122,11 @@ public partial class MainWindow
     }
 
     /// <summary>A drag begins: the place it ends at belongs to the program in front (or is the usual one).</summary>
-    private void OnDragStarted() => _placeOwner = _settings.PlacePerApp ? _frontApp : null;
+    private void OnDragStarted()
+    {
+        _placeOwner = _settings.PlacePerApp && _settings.Attach == "" ? _frontApp : null;
+        SnowLayer.Shake();   // shaken: the snow on it slides off
+    }
 
     private (double Cx, double Top) PlaceOf(string? slot) =>
         slot != null && _settings.AppPlaces.TryGetValue(slot, out var at) && at.Length == 2
@@ -132,13 +135,8 @@ public partial class MainWindow
 
     private void FloatToPlace()
     {
-        var (cx, top) = PlaceOf(_placeOwner);
-        _px.Snap(Left);
-        _py.Snap(Top);
-        _px.Target = cx - Width / 2;
-        _py.Target = _settings.Docked ? MonitorTop() : top;
-        _posActive = true;
-        StartRendering();
+        UpdateEdge();
+        FollowEdge(animate: true);
     }
 
     /// <summary>"Align to centre" while a program has its own place: forget that place, back to the usual one.</summary>

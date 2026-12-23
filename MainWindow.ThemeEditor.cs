@@ -24,7 +24,7 @@ public partial class MainWindow
         if (_themeName == null)
         {
             var host = ThemeEditorHost;
-            host.Children.Add(new TextBlock { Style = (Style)FindResource("Caption"), Text = L.T("СВОЯ ТЕМА"), Margin = new Thickness(0, 6, 0, 8) });
+            host.Children.Add(new TextBlock { Style = (Style)FindResource("Caption"), Text = SentenceCase(L.T("СВОЯ ТЕМА")), Margin = new Thickness(0, 6, 0, 8) });
 
             TextBox Box(double width, string tip) => new() { Style = (Style)FindResource("SoftBox"), Width = width, Height = 30, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center };
             TextBlock Label(string text) => new() { Text = text, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };

@@ -77,7 +77,8 @@ public sealed class ScreenRecording
         var path = Path.Combine(VideosFolder, L.T("Запись экрана") + DateTime.Now.ToString(" yyyy-MM-dd HH-mm-ss") + ".mp4");
         StartedAt = DateTime.Now;
         IsRecording = true;
-        _recorder.Record(path);
+        try { _recorder.Record(path); }
+        catch (Exception e) { Log.Write("screen recording: start: " + e.Message); Done(null, e.Message); }
     }
 
     public void Stop()

@@ -239,7 +239,7 @@ public partial class MainWindow
     private static DateTime? _swStarted;
     private static TimeSpan _swBefore;
     private static readonly List<TimeSpan> _swLaps = [];
-    private static TimeSpan SwElapsed => _swBefore + (_swStarted is { } s ? DateTime.Now - s : TimeSpan.Zero);
+    private static TimeSpan SwElapsed => _swBefore + (_swStarted is { } s ? DateTime.UtcNow - s : TimeSpan.Zero);
 
     private Action StopwatchWidget(Grid body, bool big = false)
     {
@@ -253,8 +253,8 @@ public partial class MainWindow
         Action after = () => { };
         var start = WKey(startLabel, green, null, () =>
         {
-            if (_swStarted is { } s) { _swBefore += DateTime.Now - s; _swStarted = null; }
-            else _swStarted = DateTime.Now;
+            if (_swStarted is { } s) { _swBefore += DateTime.UtcNow - s; _swStarted = null; }
+            else _swStarted = DateTime.UtcNow;
             after();
         }, bs, bs);
         var lap = WKey(lapLabel, null, null, () =>
@@ -270,6 +270,9 @@ public partial class MainWindow
         var top = new StackPanel();
         top.Children.Add(Caption("\uE916", L.T("Секундомер"), accent));
         top.Children.Add(fit);
+        // a small card: the last lap under the time (beta 1: "Lap" seemed to do nothing, the list is on the big one)
+        var lastLap = W("", 11.5, FontWeights.SemiBold, Dim);
+        if (!big) top.Children.Add(lastLap);
         if (big) { top.Children.Add(buttons); buttons.Margin = new Thickness(0, 10, 0, 0); top.Children.Add(laps); body.Children.Add(top); }
         else { body.Children.Add(top); body.Children.Add(buttons); }
 
@@ -283,6 +286,7 @@ public partial class MainWindow
             startLabel.Foreground = running ? Solid(0xFF, 0x6B, 0x60) : Solid(0x30, 0xD1, 0x58);
             start.Background = running ? red : green;
             lapLabel.Text = running || SwElapsed == TimeSpan.Zero ? L.T("Круг") : L.T("Сброс");
+            lastLap.Text = _swLaps.Count == 0 ? "" : L.F("Круг {0}", _swLaps.Count) + " · " + F(_swLaps[0] - (_swLaps.Count > 1 ? _swLaps[1] : TimeSpan.Zero));
             if (big && shownLaps != _swLaps.Count)
             {
                 shownLaps = _swLaps.Count;
@@ -590,10 +594,11 @@ public partial class MainWindow
         @"C:\Windows\System32\control.exe", @"C:\Windows\System32\charmap.exe", @"C:\Windows\regedit.exe", @"C:\Windows\System32\mstsc.exe",
     ];
 
-    private Action LauncherWidget(Grid body, int max)
+    /// <summary>cols: so many to a row, evenly (0: as many as fit, the opened widget).</summary>
+    private Action LauncherWidget(Grid body, int max, int cols = 0)
     {
         bool big = max > 8;
-        var wrap = new WrapPanel();
+        Panel wrap = cols > 0 ? new System.Windows.Controls.Primitives.UniformGrid { Columns = cols, VerticalAlignment = VerticalAlignment.Top } : new WrapPanel();
         var empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
         var hint = W(L.T("Добавьте приложения в док острова — они появятся здесь"), 13, null, Dim); hint.TextWrapping = TextWrapping.Wrap;
         var open = Pill(L.T("Открыть док"), () => OpenTab(TabHome), null, double.NaN, 28); open.Padding = new Thickness(12, 0, 12, 0); open.HorizontalAlignment = HorizontalAlignment.Left; open.Margin = new Thickness(0, 10, 0, 0);
@@ -615,14 +620,14 @@ public partial class MainWindow
                 var p = path;
                 var img = new Image { Width = big ? 40 : 36, Height = big ? 40 : 36, Source = ShellIcons.Get(p, 64) };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                var tile = new StackPanel { Width = big ? 70 : 76.5, Margin = new Thickness(0, 0, 0, big ? 10 : 6) };
+                var tile = new StackPanel { Width = cols > 0 ? double.NaN : big ? 70 : 76.5, Margin = new Thickness(0, 0, 0, big ? 10 : 6) };
                 var plate = new Border { Width = big ? 58 : 56, Height = big ? 58 : 56, CornerRadius = new CornerRadius(15), Child = img, Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Center };
                 plate.SetResourceReference(Border.BackgroundProperty, "WFill");
                 tile.Children.Add(plate);
                 string name = AppIndex.IsStoreApp(p) ? p : System.IO.Path.GetFileNameWithoutExtension(p);
                 if (big) { var n = W(name, 11, null, Dim); n.HorizontalAlignment = HorizontalAlignment.Center; n.Margin = new Thickness(0, 4, 0, 0); n.MaxWidth = 66; tile.Children.Add(n); }
                 tile.ToolTip = name;
-                var press = WKey(tile, Brushes.Transparent, null, () => AppIndex.Launch(p), tile.Width, big ? 80 : 60, 15);
+                var press = WKey(tile, Brushes.Transparent, null, () => AppIndex.Launch(p), double.IsNaN(tile.Width) ? 64 : tile.Width, big ? 80 : 60, 15);
                 press.Margin = new Thickness(0);
                 wrap.Children.Add(press);
             }
@@ -704,7 +709,7 @@ public partial class MainWindow
             var today = DateTime.Today;
             if (builtFor != today) { builtFor = today; selected = today; }
             dayTexts();
-            var key = today.ToString("d") + selected.ToString("d") + _calendar.Upcoming(31).Count();
+            var key = today.ToString("d") + selected.ToString("d") + string.Join(",", _calendar.Upcoming(31).Select(e => e.Start.Ticks + e.Title));
             if (key == last) return;
             last = key;
             title.Text = big ? today.ToString("MMMM yyyy", Loc.Culture) : today.ToString("MMMM", Loc.Culture);
@@ -716,10 +721,9 @@ public partial class MainWindow
             double rh = big ? 34 : (SmallSide - 28) / 7.0;
             for (int r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(rh) });
             var busy = _calendar.Upcoming(31).Select(e => e.Start.Date).ToHashSet();
-            var names = Loc.Culture.DateTimeFormat.AbbreviatedDayNames;
             for (int i = 0; i < 7; i++)
             {
-                var h = W(names[(i + 1) % 7][..1].ToUpper(Loc.Culture), big ? 11.5 : 9.5, FontWeights.SemiBold, Dim);
+                var h = W(DayHead((DayOfWeek)((i + 1) % 7)), big ? 11.5 : 9.5, FontWeights.SemiBold, Dim);
                 h.HorizontalAlignment = HorizontalAlignment.Center; h.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(h, i); grid.Children.Add(h);
             }

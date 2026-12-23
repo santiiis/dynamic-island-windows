@@ -22,7 +22,7 @@ notes, a calendar, notifications and a little character that lives in the pill �
 </div>
 
 > 🌍 **7 languages:** English, Русский, Українська, Español, Deutsch, Português, 中文 — picked automatically from Windows,
-> or in Settings → Behavior → Language.
+> or in Settings → General → Language.
 >
 > 🎬 **[Watch the 1.5-minute video tour](https://github.com/Fuwni/dynamic-island-windows/releases/download/v1.2.0/dynamic-island-review-ru.mp4)** (Russian voice-over).
 
@@ -93,12 +93,12 @@ notes, a calendar, notifications and a little character that lives in the pill �
 ### Earlier, in 1.3
 
 - ✨ **New name and logo — Atoll.** An atoll is a ring-shaped island: the mark is that ring, with one warm "live" dot in its lagoon. Minimal, and sharp even at 16 px in the tray.
-- 🔄 **Automatic updates**: a notice on the island when a new version is out, one click to update (Settings → Behavior → Updates).
-- 📦 **Installer and quick uninstall** (from 1.2.1): per-user setup with Start-menu entry and autostart, and *Settings → Behavior → Uninstall Atoll*.
+- 🔄 **Automatic updates**: a notice on the island when a new version is out, one click to update (Settings → General → Updates).
+- 📦 **Installer and quick uninstall** (from 1.2.1): per-user setup with Start-menu entry and autostart, and *Settings → General → Uninstall Atoll*.
 
 ### Earlier, in 1.2
 
-- 🌍 **The interface speaks 7 languages**: English, Russian, Ukrainian, Spanish, German, Portuguese and Chinese. It follows your Windows language, and you can switch it in Settings → Behavior. Dates, units and quick reminders ("tomorrow 9:00", "in 20 min", "mañana 9:00", "明天 9:00") work in every language.
+- 🌍 **The interface speaks 7 languages**: English, Russian, Ukrainian, Spanish, German, Portuguese and Chinese. It follows your Windows language, and you can switch it in Settings → General. Dates, units and quick reminders ("tomorrow 9:00", "in 20 min", "mañana 9:00", "明天 9:00") work in every language.
 - 🎨 **New icon**: a violet squircle with the island, its little eyes and a warm glow.
 - 🧰 Tools for making promo videos and screenshots straight from the app (`--snapshot`, `--brand`, `--promo`, `--review`, `--live-demo`).
 
@@ -193,7 +193,7 @@ drag the island anywhere or **flick it up** to hide it; it hides itself in games
 
 **Update:** run the new setup over the old one. Your settings are kept.
 
-**Uninstall (10 seconds):** **Settings → Behavior → Uninstall Atoll**, or Windows **Settings → Apps → Installed apps → Atoll → Uninstall**.
+**Uninstall (10 seconds):** **Settings → General → Uninstall Atoll**, or Windows **Settings → Apps → Installed apps → Atoll → Uninstall**.
 It removes the app, its Start-menu entry, autostart and Claude Code hooks, and asks whether to delete your settings, notes and chat logins too.
 The same button works for the portable version: it cleans up and deletes its own folder.
 
@@ -220,7 +220,7 @@ The same button works for the portable version: it cleans up and deletes its own
 | `Ctrl` + `Alt` + `S` | screenshot of a region |
 | `Ctrl` + `Alt` + `R` | start / stop screen recording |
 | `Ctrl` + `Alt` + `T` | dark ↔ light theme |
-| `Alt` + `Space` or `Ctrl` + `Alt` + `Space` | command bar (another shortcut or none: Settings → Behavior) |
+| `Alt` + `Space` or `Ctrl` + `Alt` + `Space` | command bar (another shortcut or none: Settings → Actions → Shortcuts) |
 
 In the screenshot editor: `Ctrl+Z` undo, `Ctrl+C` copy, `Ctrl+S` save, `Esc` close.
 
@@ -291,18 +291,18 @@ and a chat that can't launch programs. Found a problem? Please report it as desc
 
 **Is there a Linux or macOS version?** No, Windows 10 and 11 only: the app is built with WPF, a Windows technology.
 
-**How much memory does it use?** Usually 250–400 MB, about a couple of browser tabs. On a weak PC turn on *Settings → Behavior → Light graphics* (no glass or glow; it turns on by itself on weak PCs).
+**How much memory does it use?** Usually 250–400 MB, about a couple of browser tabs. On a weak PC turn on *Settings → Appearance → Light graphics* (no glass or glow; it turns on by itself on weak PCs).
 
 **Does it need the internet?** Only for the weather, song lyrics and their translation, AI chats, updates and the theme gallery. Everything else works offline.
 
-**How do I uninstall it?** *Settings → Behavior → Uninstall Atoll*, or *Windows Settings → Apps*.
+**How do I uninstall it?** *Settings → General → Uninstall Atoll*, or *Windows Settings → Apps*.
 
 **The blue "Windows protected your PC" window.** The app isn't signed with a paid certificate. Click *More info → Run anyway*.
 
 **The island disappears in games.** That's on purpose ("Hide in games and full screen"). Turn on "In games, show FPS and load instead of hiding", and use "Hide the island over these apps" for windowed games.
 Nothing can be drawn over *exclusive* fullscreen games; switch the game to borderless windowed.
 
-**The island is missing from my screenshots.** By default it stays out of screenshots, recordings and screen sharing. Turn off *Settings → Behavior → Hide the island in screenshots and screen sharing*; the glass then turns solid, otherwise the island would photograph itself.
+**The island is missing from my screenshots.** By default it stays out of screenshots, recordings and screen sharing. Turn off *Settings → Actions → Hide the island in screenshots and screen sharing*; the glass then turns solid, otherwise the island would photograph itself.
 
 **My headset battery isn't shown.** Some headsets (for example Logitech G435) don't report battery to the PC at all — not even to the vendor's own app.
 

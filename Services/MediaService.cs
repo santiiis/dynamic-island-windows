@@ -52,8 +52,12 @@ public sealed class MediaService
 
     public event Action? Changed;
 
-    /// <summary>A session the user picked: followed even while another one plays (until it goes away).</summary>
+    /// <summary>
+    /// A session the user picked (the widget's switcher): followed even while another one plays, until it goes away
+    /// or has been quiet for half a minute while another one plays.
+    /// </summary>
     private string _chosen = "";
+    private DateTime _chosenQuietSince;
 
     /// <summary>Every app reporting to Windows media controls now: its media id, a name to show, whether it plays.</summary>
     public IReadOnlyList<(string AppId, string Name, bool Playing)> Sessions()
@@ -73,6 +77,7 @@ public sealed class MediaService
         var s = _manager?.GetSessions().FirstOrDefault(x => x.SourceAppUserModelId == appId);
         if (s == null) return;
         _chosen = appId;
+        _chosenQuietSince = default;
         Attach(s);
     }
 
@@ -103,15 +108,31 @@ public sealed class MediaService
         }
     }
 
-    /// <summary>Call ~once a second: picks up AIMP / Winamp when no modern player is active.</summary>
+    /// <summary>
+    /// Every 2 s: follows the session that plays, picks up AIMP / Winamp when no modern player is active, and reads
+    /// the shown session again — Windows' change events for a session sometimes simply stop coming (the island and
+    /// the widget then kept an old song, or none), and a player that was restarted leaves a dead session behind.
+    /// </summary>
     public void PollLegacy()
     {
         // Windows' "current" session can be a paused tab while another app plays - follow the one that plays
         if (_chosen.Length > 0 && _manager != null)
         {
-            try { if (_manager.GetSessions().All(x => x.SourceAppUserModelId != _chosen)) _chosen = ""; }
+            try
+            {
+                var sessions = _manager.GetSessions();
+                if (sessions.All(x => x.SourceAppUserModelId != _chosen)) _chosen = "";
+                else if (_playing) _chosenQuietSince = default;
+                else
+                {
+                    if (_chosenQuietSince == default) _chosenQuietSince = DateTime.Now;
+                    bool other = sessions.Any(x => x.SourceAppUserModelId != _chosen && x.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
+                    if (other && DateTime.Now - _chosenQuietSince > TimeSpan.FromSeconds(30)) { Log.Write("media: the chosen player has been quiet, following the one that plays"); _chosen = ""; }
+                }
+            }
             catch { _chosen = ""; }
         }
+        Refresh();
         if (_manager != null && !_playing && _chosen.Length == 0)
         {
             try
@@ -130,6 +151,23 @@ public sealed class MediaService
             _legacy = now;
             Changed?.Invoke();
         }
+    }
+
+    private int _polling;
+
+    /// <summary>
+    /// <see cref="PollLegacy"/> away from the island's thread: asking Windows for its sessions (and the players for
+    /// their state) took up to 20 ms, a frame or more of the island's every two seconds.
+    /// </summary>
+    public void PollInBackground()
+    {
+        if (Interlocked.Exchange(ref _polling, 1) == 1) return;
+        Task.Run(() =>
+        {
+            try { PollLegacy(); }
+            catch (Exception e) { Log.Error("media: poll", e); }
+            finally { Volatile.Write(ref _polling, 0); }
+        });
     }
 
     /// <summary>Windows gave us its media sessions (false: the media API is not available on this system).</summary>
@@ -164,6 +202,7 @@ public sealed class MediaService
             _session = session;
             _title = _artist = _source = _appId = _album = "";
             _art = null;
+            _artKey = "";
             _playing = false;
             _position = _duration = TimeSpan.Zero;
             _positionAt = default;
@@ -180,8 +219,37 @@ public sealed class MediaService
             }
         }
 
-        Changed?.Invoke();
+        // another player: told once its song is read (an empty title in between flashed "nothing plays" and
+        // restarted the lyrics); no player: told at once
         if (session != null) _ = ReadPropertiesAsync(session);
+        else Changed?.Invoke();
+    }
+
+    /// <summary>Reads the shown session again (state, position, its song): missed events, a dead session.</summary>
+    private void Refresh()
+    {
+        var s = _session;
+        if (s == null || _manager == null) return;
+        bool alive;
+        try { alive = _manager.GetSessions().Any(x => x.SourceAppUserModelId == s.SourceAppUserModelId); }
+        catch { alive = false; }
+        if (!alive)
+        {
+            Log.Write("media: the shown player's session is gone, taking Windows' current one");
+            _chosen = "";
+            try { Attach(_manager.GetCurrentSession()); } catch (Exception e) { Log.Write("media: reattach: " + e.Message); }
+            return;
+        }
+        bool was, now;
+        lock (_lock)
+        {
+            if (s != _session) return;
+            was = _playing;
+            ReadPlayback(s);
+            now = _playing;
+        }
+        if (was != now) Changed?.Invoke();
+        _ = ReadPropertiesAsync(s);   // every 2 s: the song may have changed unheard (Yandex Music never says); an unchanged cover isn't decoded again
     }
 
     private void OnPropertiesChanged(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e)
@@ -267,12 +335,21 @@ public sealed class MediaService
         try
         {
             var t = s.GetTimelineProperties();
+            var duration = t.EndTime - t.StartTime;
+            // Firefox and YouTube Music in a browser now and then send an empty timeline (0 of 0) for the song they
+            // play: the length and place known are kept (it fell to 0:00, the bar couldn't seek, the words restarted)
+            if (IgnoreEmptyTimeline(t.Position, duration, _position, _duration, _playing)) return;
             _position = t.Position;
-            _duration = t.EndTime - t.StartTime;
-            _positionAt = t.LastUpdatedTime;
+            _duration = duration;
+            // Telegram gives no time of its last update (year 1601), a few players one in the future: as of now
+            var at = t.LastUpdatedTime;
+            _positionAt = at.Year < 2000 || at > DateTimeOffset.Now.AddSeconds(5) ? DateTimeOffset.Now : at;
         }
         catch { /* session went away */ }
     }
+
+    internal static bool IgnoreEmptyTimeline(TimeSpan position, TimeSpan duration, TimeSpan knownPosition, TimeSpan knownDuration, bool playing) =>
+        duration <= TimeSpan.Zero && (knownDuration > TimeSpan.Zero || playing && position <= TimeSpan.Zero && knownPosition > TimeSpan.Zero);
 
     private async Task ReadPropertiesAsync(GlobalSystemMediaTransportControlsSession s)
     {
@@ -280,22 +357,55 @@ public sealed class MediaService
         {
             var props = await s.TryGetMediaPropertiesAsync();
             if (props == null) return;
-            var art = props.Thumbnail != null ? await LoadArtAsync(props.Thumbnail) : null;
-
+            // the cover is known by its bytes: read again unchanged it is not decoded again (no flicker, no new cover
+            // colour); changed — some players send the new cover a moment after the new title — it is taken
+            var bytes = props.Thumbnail != null ? await ReadArtAsync(props.Thumbnail) : null;
+            string artKey = bytes == null ? "" : ArtKey(bytes);
+            bool songChanged, artChanged;
             lock (_lock)
             {
                 if (s != _session) return;
+                songChanged = _title != (props.Title ?? "") || _artist != (props.Artist ?? "") || _album != (props.AlbumTitle ?? "");
+                artChanged = artKey != _artKey;
                 _title = props.Title ?? "";
                 _artist = props.Artist ?? "";
                 _album = props.AlbumTitle ?? "";
-                _art = art;
+                if (songChanged)
+                {
+                    // a new song: its own timeline, even an empty one, not the length kept from the song before
+                    _position = _duration = TimeSpan.Zero;
+                    ReadTimeline(s);
+                }
             }
-            Changed?.Invoke();
+            var art = artChanged && bytes != null ? DecodeArt(bytes) : null;
+            lock (_lock)
+            {
+                if (s != _session) return;
+                if (artChanged) { _art = art; _artKey = artKey; }
+            }
+            if (songChanged || artChanged) Changed?.Invoke();
+            // a new song with the old song's cover still: the player sends its cover late — look again shortly
+            if (songChanged && !artChanged && artKey.Length > 0) LookAgain(s, 1200, 3500);
         }
-        catch { /* player refused or closed */ }
+        catch
+        {
+            if (s == _session) Changed?.Invoke();   // the session it attached to: show what is known (never a stale song)
+        }
     }
 
-    private static async Task<BitmapImage?> LoadArtAsync(IRandomAccessStreamReference reference)
+    private string _artKey = "";
+
+    /// <summary>The song's properties read again after these delays (ms): a cover sent after the title.</summary>
+    private void LookAgain(GlobalSystemMediaTransportControlsSession s, params int[] delays)
+    {
+        foreach (var ms in delays)
+            _ = Task.Delay(ms).ContinueWith(_ => { if (s == _session) _ = ReadPropertiesAsync(s); });
+    }
+
+    /// <summary>A cover's fingerprint: its length and a hash of its bytes.</summary>
+    private static string ArtKey(byte[] b) => b.Length + ":" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(b));
+
+    private static async Task<byte[]?> ReadArtAsync(IRandomAccessStreamReference reference)
     {
         try
         {
@@ -303,51 +413,78 @@ public sealed class MediaService
             using var stream = ras.AsStreamForRead();
             var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            ms.Position = 0;
+            return ms.Length > 0 ? ms.ToArray() : null;
+        }
+        catch { return null; }
+    }
 
+    private static BitmapImage? DecodeArt(byte[] bytes)
+    {
+        try
+        {
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             bmp.DecodePixelWidth = 400;   // fills a whole small widget at 150 %
-            bmp.StreamSource = ms;
+            bmp.StreamSource = new MemoryStream(bytes);
             bmp.EndInit();
             bmp.Freeze();
             return bmp;
         }
-        catch
-        {
-            return null;
-        }
+        catch { return null; }
     }
+
+    /// <summary>When the island last asked the player to play or pause (Environment.TickCount64): that pause is meant, not a gap between songs.</summary>
+    public long AskedAt { get; private set; }
 
     public async Task TogglePlayPause()
     {
+        AskedAt = Environment.TickCount64;
         try
         {
-            if (_session != null) await _session.TryTogglePlayPauseAsync();
+            if (_session != null) { if (!await _session.TryTogglePlayPauseAsync()) Refused("play/pause", 0xB3); }
             else if (_legacy != null) LegacyPlayers.PlayPause(_legacy);
         }
-        catch (Exception ex) { Log.Write("media: play/pause: " + ex.GetType().Name + ": " + ex.Message); }
+        catch (Exception ex) { Log.Write("media: play/pause: " + ex.GetType().Name + ": " + ex.Message); Refused("play/pause", 0xB3); }
+        SoonRefresh();
     }
 
     public async Task Next()
     {
         try
         {
-            if (_session != null) await _session.TrySkipNextAsync();
+            if (_session != null) { if (!await _session.TrySkipNextAsync()) Refused("next", 0xB0); }
             else if (_legacy != null) LegacyPlayers.Next(_legacy);
         }
-        catch (Exception ex) { Log.Write("media: next: " + ex.GetType().Name + ": " + ex.Message); }
+        catch (Exception ex) { Log.Write("media: next: " + ex.GetType().Name + ": " + ex.Message); Refused("next", 0xB0); }
+        SoonRefresh();
     }
 
     public async Task Previous()
     {
         try
         {
-            if (_session != null) await _session.TrySkipPreviousAsync();
+            if (_session != null) { if (!await _session.TrySkipPreviousAsync()) Refused("previous", 0xB1); }
             else if (_legacy != null) LegacyPlayers.Previous(_legacy);
         }
-        catch (Exception ex) { Log.Write("media: previous: " + ex.GetType().Name + ": " + ex.Message); }
+        catch (Exception ex) { Log.Write("media: previous: " + ex.GetType().Name + ": " + ex.Message); Refused("previous", 0xB1); }
+        SoonRefresh();
+    }
+
+    /// <summary>
+    /// The player said no (or its session is dead): the same command as the keyboard's media key, which Windows
+    /// hands to the player it thinks is current. Not in test runs: the user's own player is left alone.
+    /// </summary>
+    private void Refused(string what, byte mediaKey)
+    {
+        Log.Write($"media: {what}: {PrettyAppName(_appId)} said no, sent as a media key");
+        if (!Settings.ReadOnly) Native.PressKey(mediaKey);
+    }
+
+    /// <summary>After a command: read the player again shortly (its own report can take seconds).</summary>
+    private void SoonRefresh()
+    {
+        _ = Task.Delay(400).ContinueWith(_ => { try { Refresh(); } catch (Exception e) { Log.Write("media: refresh: " + e.Message); } });
     }
 
     /// <summary>Atoll's own player: Windows media controls can't move it, so a seek goes to it directly.</summary>
@@ -362,7 +499,19 @@ public sealed class MediaService
             Changed?.Invoke();
             return;
         }
-        try { if (_session != null) await _session.TryChangePlaybackPositionAsync(position.Ticks); } catch (Exception ex) { Log.Write("media: seek: " + ex.GetType().Name + ": " + ex.Message); }
+        try
+        {
+            if (_session is not { } s) return;
+            // the position is counted from the timeline's start (not always 0); the player's own report comes seconds
+            // later: till then the bar stays where it was let go instead of jumping back
+            if (await s.TryChangePlaybackPositionAsync((s.GetTimelineProperties().StartTime + position).Ticks))
+            {
+                lock (_lock) { if (s == _session) { _position = position; _positionAt = DateTimeOffset.Now; } }
+                Changed?.Invoke();
+                SoonRefresh();
+            }
+        }
+        catch (Exception ex) { Log.Write("media: seek: " + ex.GetType().Name + ": " + ex.Message); }
     }
 
     /// <summary>The service open in Atoll's own player window: Windows only sees "msedgewebview2.exe".</summary>
@@ -379,7 +528,23 @@ public sealed class MediaService
         catch (Exception ex) { Log.Write("media: pause: " + ex.GetType().Name + ": " + ex.Message); }
     }
 
+    /// <summary>The player the island shows pauses (the sleep timer). An old player only toggles: call it while it plays.</summary>
+    public async Task PauseCurrent()
+    {
+        AskedAt = Environment.TickCount64;
+        try
+        {
+            if (_session != null) await _session.TryPauseAsync();
+            else if (_legacy != null) LegacyPlayers.PlayPause(_legacy);
+        }
+        catch (Exception ex) { Log.Write("media: pause current: " + ex.GetType().Name + ": " + ex.Message); }
+        SoonRefresh();
+    }
+
     /// <summary>The session of Atoll's own player (radio, files).</summary>
+    /// <summary>The island's own web player (a service's site in the Music tab) plays this.</summary>
+    public static bool IsOwnWeb(string aumid) => aumid.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase) && WebPlayerName.Length > 0;
+
     public static bool IsOwn(string aumid) => aumid.Contains("DynamicIsland", StringComparison.OrdinalIgnoreCase);
 
     public static string PrettyAppName(string aumid)

@@ -23,7 +23,7 @@ public sealed class RubberStack : StackPanel
     private sealed class S(double x, double k, double c)
     {
         public double X = x, V, T = x, K = k, C = c;
-        public void Tune((double K, double C) s) { K = s.K; C = Motion.Reduced ? 2 * Math.Sqrt(s.K) : s.C; }
+        public void Tune((double K, double C) s) { K = s.K; C = Motion.Calm ? 2 * Math.Sqrt(s.K) : s.C; }
         public void Step(double dt) { double a = -K * (X - T) - C * V; V += a * dt; X += V * dt; }
         public bool Still => Math.Abs(X - T) < 0.05 && Math.Abs(V) < 0.5;
     }

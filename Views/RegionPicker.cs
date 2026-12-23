@@ -179,11 +179,10 @@ public sealed class RegionPicker : Window
             return;
         }
 
-        var px = new Int32Rect(
-            (int)Math.Round(r.X * _scale), (int)Math.Round(r.Y * _scale),
-            (int)Math.Round(r.Width * _scale), (int)Math.Round(r.Height * _scale));
-        px.Width = Math.Min(px.Width, _desktop.PixelWidth - px.X);
-        px.Height = Math.Min(px.Height, _desktop.PixelHeight - px.Y);
+        double sy = _desktop.PixelHeight / Height;   // the screens' picture may not scale alike both ways
+        int x0 = Math.Clamp((int)Math.Round(r.X * _scale), 0, _desktop.PixelWidth - 1), y0 = Math.Clamp((int)Math.Round(r.Y * sy), 0, _desktop.PixelHeight - 1);
+        var px = new Int32Rect(x0, y0,
+            Math.Clamp((int)Math.Round(r.Width * _scale), 1, _desktop.PixelWidth - x0), Math.Clamp((int)Math.Round(r.Height * sy), 1, _desktop.PixelHeight - y0));
         Finish((CaptureService.Crop(_desktop, px), px));
     }
 

@@ -10,11 +10,17 @@ public static class Goo
     /// The liquid bridge between two circles (the classic metaball outline): what the original's blur-and-threshold
     /// filter draws, built as a shape. Null when they are apart, or one sits inside the other.
     /// </summary>
-    public static Geometry? Neck(Point c1, double r1, Point c2, double r2)
+    /// <param name="tear">
+    /// Where it breaks (the distance of the middles); given, the bridge also thins on its way there from where the
+    /// circles touch, to a thread at the end, instead of breaking off thick.
+    /// </param>
+    public static Geometry? Neck(Point c1, double r1, Point c2, double r2, double tear = 0)
     {
-        const double v = 0.5, handleRate = 2.4;
-        double d = (c2 - c1).Length, maxDist = (r1 + r2) * 1.6;
+        const double handleRate = 2.4;
+        double v = 0.5;
+        double d = (c2 - c1).Length, maxDist = tear > 0 ? tear : (r1 + r2) * 1.6;
         if (d > maxDist || d <= Math.Abs(r1 - r2)) return null;
+        if (tear > 0 && d > r1 + r2 && tear > r1 + r2) v *= 1 - Math.Pow((d - r1 - r2) / (tear - r1 - r2), 0.8) * 0.85;
         double u1 = 0, u2 = 0;
         if (d < r1 + r2)
         {

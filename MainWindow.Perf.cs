@@ -126,6 +126,27 @@ public partial class MainWindow
         Log.Write("perf: " + TopCosts(_costsDone, _costsDoneTicks, _cpuDone).Replace(Environment.NewLine, " | "));
     }
 
+    private long _memBase, _memBaseAt;
+
+    /// <summary>
+    /// Every 15 s: the memory Atoll holds. A jump of more than 150 MB within two minutes is written to the log with
+    /// what is going on (the open page, the music player, the New Year's snow, widgets, pictures in the clipboard),
+    /// so the next time memory runs high the log says why.
+    /// </summary>
+    private void WatchMemory()
+    {
+        long now = Environment.TickCount64, mb;
+        try { using var p = Process.GetCurrentProcess(); mb = p.PrivateMemorySize64 / 1048576; }
+        catch { return; }
+        if (_memBase == 0 || mb < _memBase || now - _memBaseAt > 120_000) { _memBase = mb; _memBaseAt = now; return; }
+        if (mb - _memBase < 150) return;
+        string page = _mode == Mode.Expanded ? CurrentPage.Name : _mode.ToString();
+        Log.Write($"memory: {mb} MB (+{mb - _memBase} in {(now - _memBaseAt) / 1000} s), managed {GC.GetTotalMemory(false) / 1048576} MB: {page}, " +
+                  $"music player {(_musicWeb != null ? "open" : "closed")}, snowfall {(_snowfall != null ? "on" : "off")}, widgets {_widgets.Count}, " +
+                  $"pictures in the clipboard {_clips.Count(c => c.Image != null)}, windows {Application.Current.Windows.Count}");
+        _memBase = mb; _memBaseAt = now;
+    }
+
     private static TimeSpan CpuTime()
     {
         try { using var p = Process.GetCurrentProcess(); return p.TotalProcessorTime; }

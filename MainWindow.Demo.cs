@@ -211,9 +211,9 @@ public partial class MainWindow
         Snap(folder, "home-apps-search");
         await ToggleAppSearch(false);
 
-        // settings: the Behaviour section with the language list, closed and open
+        // settings: the General section with the language list, closed and open
         TabSettings.IsChecked = true;
-        ((RadioButton)SettingsNav.Children[3]).IsChecked = true;
+        ShowSettingsPageOf(LanguageBox);
         await Task.Delay(900);
         Snap(folder, "settings-behavior");
         LanguageBox.IsDropDownOpen = true;
@@ -268,6 +268,7 @@ public partial class MainWindow
         // freeze the morph at its final size so nothing is cut off
         _w.Snap(_w.Target);
         _h.Snap(_h.Target);
+        _r.Snap(RestRadius(Vertical ? _w.Target : _h.Target));
         _y.Snap(0);
         Island.Width = _w.Value;
         Island.Height = _h.Value;

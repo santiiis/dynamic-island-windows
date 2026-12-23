@@ -14,6 +14,15 @@ public class UpdaterTests
             { "name": "Atoll-2.0.1-setup.exe", "browser_download_url": "{{url}}", "size": 4200000 {{(digest == null ? "" : $", \"digest\": \"{digest}\"")}} } ] }
         """;
 
+    [Fact]
+    public void A_beta_takes_the_release_of_its_own_number_but_not_an_older_one()
+    {
+        Assert.NotNull(Updater.Parse(Release("v2.3.0"), new Version(2, 3, 0), prerelease: true));
+        Assert.Null(Updater.Parse(Release("v2.3.0"), new Version(2, 3, 0), prerelease: false));
+        Assert.Null(Updater.Parse(Release("v2.2.0"), new Version(2, 3, 0), prerelease: true));
+        Assert.NotNull(Updater.Parse(Release("v2.3.1"), new Version(2, 3, 0), prerelease: true));
+    }
+
     [Theory]
     [InlineData("v2.0.1", "2.0.0", true)]
     [InlineData("2.0.1", "2.0.0", true)]

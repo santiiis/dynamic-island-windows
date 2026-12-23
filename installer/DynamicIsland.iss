@@ -10,6 +10,10 @@
 #ifndef AppVer
   #define AppVer "1.3.0"
 #endif
+; a beta ("2.3.0-beta.1"): /DAppNum=2.3.0 gives Windows the numbers it wants for the file version
+#ifndef AppNum
+  #define AppNum AppVer
+#endif
 
 [Setup]
 AppId={{6D2A9B57-3C41-4E8E-9F0B-5A7C1E2D8B90}
@@ -20,7 +24,7 @@ AppPublisher=Fuwni
 AppPublisherURL=https://github.com/Fuwni/dynamic-island-windows
 AppSupportURL=https://github.com/Fuwni/dynamic-island-windows/issues
 AppUpdatesURL=https://github.com/Fuwni/dynamic-island-windows/releases
-VersionInfoVersion={#AppVer}
+VersionInfoVersion={#AppNum}
 DefaultDirName={localappdata}\Programs\DynamicIsland
 DisableProgramGroupPage=yes
 DisableDirPage=auto

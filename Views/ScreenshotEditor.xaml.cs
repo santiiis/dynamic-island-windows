@@ -114,9 +114,13 @@ public partial class ScreenshotEditor : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var path = CaptureService.SavePng(Render());
-        Flash(L.T("Сохранено"));
-        if (Settings.Current.ScreenshotReveal) CaptureService.Reveal(path);
+        try
+        {
+            var path = CaptureService.SavePng(Render());
+            Flash(L.T("Сохранено"));
+            if (Settings.Current.ScreenshotReveal) CaptureService.Reveal(path);
+        }
+        catch (Exception ex) { Log.Write("screenshot editor: save: " + ex.Message); Flash(L.T("Не удалось сохранить")); }
 
     }
 

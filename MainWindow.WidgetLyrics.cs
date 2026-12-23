@@ -33,6 +33,7 @@ public partial class MainWindow
     /// <summary>What every lyrics block shows now: the words, or why there are none.</summary>
     private void TickMusicLyrics()
     {
+        if (Morphing) return;
         var m = _lastMedia;
         bool hasTrack = m is { Title.Length: > 0 };
         TimeSpan at = hasTrack ? LyricsPosition() : TimeSpan.Zero;
@@ -53,10 +54,10 @@ public partial class MainWindow
         else if (!want && _lyricsTimer.IsEnabled) _lyricsTimer.Stop();
     }
 
-    /// <summary>The widget editor: shift the words earlier or later, ±0.5 s in steps of 50 ms.</summary>
+    /// <summary>The widget editor and the music page: shift the words earlier or later, up to ±2 s (earlier = positive).</summary>
     private void ShiftLyrics(int deltaMs)
     {
-        _settings.LyricsOffsetMs = deltaMs == 0 ? 0 : Math.Clamp(_settings.LyricsOffsetMs + deltaMs, -500, 500);
+        _settings.LyricsOffsetMs = deltaMs == 0 ? 0 : Math.Clamp(_settings.LyricsOffsetMs + deltaMs, -2000, 2000);
         _settings.Save();
         _lyricIndex = int.MinValue;   // the island's line is looked up again at once
         UpdateLyricLine();

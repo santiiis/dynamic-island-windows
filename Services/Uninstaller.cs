@@ -34,6 +34,7 @@ public static class Uninstaller
         try { if (Settings.Current.CleanDesktop) CleanDesktop.Apply(false, Settings.Current.TaskbarWasAutoHide, Settings.Current.IconsWereVisible); } catch (Exception ex) { Log.Write("uninstall: clean desktop: " + ex.GetType().Name + ": " + ex.Message); }
         try { if (ClaudeHooks.IsInstalled) ClaudeHooks.Uninstall(); } catch (Exception e) { Log.Write("uninstall hooks: " + e.Message); }
         try { if (CodexHooks.IsInstalled) CodexHooks.Uninstall(); } catch (Exception e) { Log.Write("uninstall codex hooks: " + e.Message); }
+        try { if (AntigravityHooks.IsInstalled) AntigravityHooks.Uninstall(); } catch (Exception e) { Log.Write("uninstall antigravity hooks: " + e.Message); }
         // only our own autostart entry: another copy of the island may own it
         try { if (Autostart.IsEnabled) Autostart.Set(false); } catch (Exception e) { Log.Write("uninstall autostart: " + e.Message); }
     }

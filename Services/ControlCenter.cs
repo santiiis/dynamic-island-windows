@@ -148,9 +148,7 @@ public static class ControlCenter
             var roots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs),
                                 Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
                                 Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
-            var links = roots.Where(Directory.Exists)
-                .SelectMany(r => { try { return Directory.EnumerateFiles(r, "*.lnk", SearchOption.AllDirectories); } catch { return []; } })
-                .ToList();
+            var links = roots.Where(Directory.Exists).SelectMany(Shortcuts).ToList();
             foreach (var app in VpnApps)
             {
                 var hit = links.FirstOrDefault(l => Path.GetFileNameWithoutExtension(l).StartsWith(app, StringComparison.OrdinalIgnoreCase)
@@ -160,6 +158,28 @@ public static class ControlCenter
         }
         catch (Exception ex) { Log.Write("vpn: find app: " + ex.GetType().Name + ": " + ex.Message); }
         return _vpnApp;
+    }
+
+    /// <summary>
+    /// The shortcuts in a folder and below, folder by folder: one that can't be read (a mount point Windows won't go
+    /// through, no rights) is passed by, and what was found elsewhere stays (one such folder on the desktop used to
+    /// leave the whole search empty for a minute).
+    /// </summary>
+    internal static List<string> Shortcuts(string root)
+    {
+        var found = new List<string>();
+        var dirs = new Stack<string>([root]);
+        while (dirs.Count > 0)
+        {
+            var d = dirs.Pop();
+            try
+            {
+                found.AddRange(Directory.GetFiles(d, "*.lnk"));
+                foreach (var s in Directory.GetDirectories(d)) dirs.Push(s);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        }
+        return found;
     }
 
     public static void OpenVpnApp(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });

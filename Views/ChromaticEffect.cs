@@ -1,6 +1,4 @@
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -68,7 +66,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
             _tried = true;
             try
             {
-                var bytes = Compile(Hlsl, "main", "ps_2_0");
+                var bytes = Native.CompileShader(Hlsl, "main", "ps_2_0");
                 var ps = new PixelShader();
                 ps.SetStreamSource(new MemoryStream(bytes));
                 _shader = ps;
@@ -79,40 +77,5 @@ float4 main(float2 uv : TEXCOORD) : COLOR
             }
         }
         return _shader == null ? null : new ChromaticEffect(_shader);
-    }
-
-    // ------------------------------------------------------------------ D3DCompile
-
-    [ComImport, Guid("8BA5FB08-5195-40e2-AC58-0D989C3A0102"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface ID3DBlob
-    {
-        [PreserveSig] IntPtr GetBufferPointer();
-        [PreserveSig] IntPtr GetBufferSize();
-    }
-
-    [DllImport("d3dcompiler_47.dll", CallingConvention = CallingConvention.StdCall)]
-    private static extern int D3DCompile(
-        byte[] srcData, IntPtr srcDataSize,
-        [MarshalAs(UnmanagedType.LPStr)] string? sourceName,
-        IntPtr defines, IntPtr include,
-        [MarshalAs(UnmanagedType.LPStr)] string entryPoint,
-        [MarshalAs(UnmanagedType.LPStr)] string target,
-        uint flags1, uint flags2,
-        out ID3DBlob? code, out ID3DBlob? errors);
-
-    internal static byte[] Compile(string source, string entry, string target)
-    {
-        var src = Encoding.ASCII.GetBytes(source);
-        const uint OptimizationLevel3 = 1 << 15;
-        int hr = D3DCompile(src, (IntPtr)src.Length, "chromatic", IntPtr.Zero, IntPtr.Zero, entry, target,
-            OptimizationLevel3, 0, out var code, out var errors);
-        if (hr < 0 || code == null)
-        {
-            var msg = errors != null ? Marshal.PtrToStringAnsi(errors.GetBufferPointer(), (int)errors.GetBufferSize()) : $"hr=0x{hr:X8}";
-            throw new InvalidOperationException(msg);
-        }
-        var bytes = new byte[(int)code.GetBufferSize()];
-        Marshal.Copy(code.GetBufferPointer(), bytes, 0, bytes.Length);
-        return bytes;
     }
 }

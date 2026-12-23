@@ -127,7 +127,7 @@ public partial class MainWindow
         bool down = (GetAsyncKeyState(0x01) & 0x8000) != 0 || (GetAsyncKeyState(0x02) & 0x8000) != 0;
         bool pressed = down && !_mouseWasDown;
         _mouseWasDown = down;
-        if (!pressed || NoClickOutside || _mode != Mode.Expanded || _dragging || _fakeCursor != null || !IsLoaded) return;
+        if (!pressed || NoClickOutside || _mode != Mode.Expanded || _dragging || _fakeCursor != null || !IsLoaded || _atelier || _userPinned) return;   // the Atelier keeps it open till "Done", a pin till unpinned
 
         Point tl, br;
         try

@@ -66,6 +66,9 @@ public sealed partial class CharacterView
             case "drop": DrawDrop(dc, cx, y, mood); return true;
             case "heart": DrawHeart(dc, cx, y, mood); return true;
             case "pumpkin": DrawPumpkin(dc, cx, y, mood); return true;
+            case "santa": DrawSanta(dc, cx, y, mood); return true;
+            case "reindeer": DrawReindeer(dc, cx, y, mood); return true;
+            case "elf": DrawElf(dc, cx, y, mood); return true;
             case "none":
                 if (!Placeholder) return true;
                 // in the gallery: an empty spot, so there is something to click

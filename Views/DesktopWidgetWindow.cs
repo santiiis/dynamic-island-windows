@@ -36,6 +36,9 @@ public sealed class WidgetCard
     private readonly Grid _layers;
     private readonly Border _tint, _scrim, _hover, _edge, _sheen, _rim;
     private readonly Rectangle _backdrop;
+    private readonly Grid _pictureHost;
+    private readonly Image _picture;
+    private Color? _edgeColor;
     private readonly Ellipse _light;
     private readonly Canvas _lightHost;
     private readonly TranslateTransform _lightAt = new();
@@ -66,15 +69,21 @@ public sealed class WidgetCard
         _lightHost = new Canvas { IsHitTestVisible = false, Opacity = 0 };
         _lightHost.Children.Add(_light);
         _rim = new Border { CornerRadius = new CornerRadius(Radius), BorderThickness = new Thickness(1), IsHitTestVisible = false };
+        // a picture of your own over the glass (the widget editor), shaded towards the bottom so the text stays readable
+        _picture = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        RenderOptions.SetBitmapScalingMode(_picture, BitmapScalingMode.HighQuality);
+        _pictureHost = new Grid { IsHitTestVisible = false, Visibility = Visibility.Collapsed, ClipToBounds = true };
+        _pictureHost.Children.Add(_picture);
+        _pictureHost.Children.Add(new Border { Background = new LinearGradientBrush(Color.FromArgb(0x26, 0, 0, 0), Color.FromArgb(0x8C, 0, 0, 0), 90) });
 
         _layers = new Grid();
         // the scrim goes over the theme's tint: whatever the tint adds, the text keeps its contrast
-        foreach (var l in new UIElement[] { _backdrop, _tint, _scrim, _hover, Body, _edge, _sheen, _lightHost, _rim }) _layers.Children.Add(l);
+        foreach (var l in new UIElement[] { _backdrop, _tint, _scrim, _pictureHost, _hover, Body, _edge, _sheen, _lightHost, _rim }) _layers.Children.Add(l);
         // ClipToBounds would cut a rectangle: the card is cut to its rounded shape instead
         _layers.SizeChanged += (_, e) =>
         {
             _layers.Clip = new RectangleGeometry(new Rect(e.NewSize), CornerRadius, CornerRadius);
-            if (_glass != null) _glass.Geometry = new Point4D(e.NewSize.Width + 2 * Band, e.NewSize.Height + 2 * Band, Band, Radius);
+            if (_glass != null) _glass.Geometry = new Point4D(e.NewSize.Width + 2 * Band, e.NewSize.Height + 2 * Band, Band, CornerRadius);
         };
 
         Card = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(Radius), Child = _layers, Background = Brushes.Transparent };
@@ -93,19 +102,67 @@ public sealed class WidgetCard
     public WidgetTheme Theme => _theme;
 
     /// <summary>
+    /// The tint of the glass under a glass theme (Liquid glass): the island's own colour at the island's glass
+    /// strength (Settings › Appearance), so a widget over the desktop looks like the island over whatever is behind
+    /// it. Set by the island. (Before, the picture was darkened up to 86 % for the text: a dark plate, not glass.)
+    /// </summary>
+    public static Color IslandTint { get; set; } = Color.FromArgb(0x80, 0x1C, 0x1C, 0x1E);
+    private double _strength = 0.5;
+
+    /// <summary>A theme that is glass itself (barely any tint of its own), not a colour laid on the glass.</summary>
+    public static bool Glassy(WidgetTheme t) => t.A.A < 0x60 && t.B.A < 0x60;
+
+    private static Brush LiveScrim(WidgetTheme t, double strength)
+    {
+        // light text: the island's tint; dark text: the same depth of a pale one. The widget's own glass setting
+        // (0.5 as designed) makes it a little thinner or deeper; a touch lighter at the top, like the island
+        var c = t.LightText ? IslandTint : Color.FromArgb(IslandTint.A, 0xF4, 0xF4, 0xF6);
+        double a = Math.Clamp(c.A / 255.0 * (0.7 + Math.Clamp(strength, 0, 1) * 0.6), 0.15, 0.85);
+        return new LinearGradientBrush(Color.FromArgb((byte)(a * 0.9 * 255), c.R, c.G, c.B), Color.FromArgb((byte)(Math.Min(0.9, a * 1.08) * 255), c.R, c.G, c.B), 90);
+    }
+
+    /// <summary>
     /// No shadow under the text: for cards that animate (a shadow effect is redrawn with everything under it each
     /// frame) and whose own dark colour already carries white text.
     /// </summary>
     public bool NoTextShadow { get; set; }
     public GlassKind Kind => _kind;
 
-    /// <summary>A different corner radius (the clip, the rim, the lens follow).</summary>
+    /// <summary>A different corner radius (the clip, the rim, the lens follow; the window's shadow too, see DesktopWidgetWindow).</summary>
     public void SetCornerRadius(double r)
     {
         CornerRadius = r;
         Card.CornerRadius = _rim.CornerRadius = new System.Windows.CornerRadius(r);
         var size = new Size(_layers.ActualWidth, _layers.ActualHeight);
         if (size.Width > 0) _layers.Clip = new RectangleGeometry(new Rect(size), r, r);
+        if (_glass != null && size.Width > 0) _glass.Geometry = new Point4D(size.Width + 2 * Band, size.Height + 2 * Band, Band, r);
+    }
+
+    /// <summary>A picture of your own behind the content (null: the glass as it is).</summary>
+    public void SetPicture(ImageSource? picture)
+    {
+        _picture.Source = picture;
+        _pictureHost.Visibility = picture != null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>A glowing edge in this colour (null: the glass's own white rim).</summary>
+    public void SetEdge(Color? c)
+    {
+        _edgeColor = c;
+        if (c is { } e)
+        {
+            _rim.BorderThickness = new Thickness(1.6);
+            _rim.BorderBrush = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0), EndPoint = new Point(1, 1),
+                GradientStops =
+                {
+                    new GradientStop(Color.FromArgb(0xFF, (byte)Math.Min(255, e.R + 60), (byte)Math.Min(255, e.G + 60), (byte)Math.Min(255, e.B + 60)), 0),
+                    new GradientStop(Color.FromArgb(0xD0, e.R, e.G, e.B), 0.5), new GradientStop(Color.FromArgb(0xFF, e.R, e.G, e.B), 1),
+                },
+            };
+        }
+        else Apply(_theme, _kind, _strength);
     }
 
     /// <summary>Hover changes (for the window's shadow).</summary>
@@ -184,13 +241,13 @@ public sealed class WidgetCard
     /// <summary>strength 0..1 (0.5 = the theme as designed): how deep the tint of the glass is.</summary>
     public void Apply(WidgetTheme t, GlassKind kind, double strength = 0.5)
     {
-        _theme = t; _kind = kind;
+        _theme = t; _kind = kind; _strength = strength;
         bool seeThrough = kind != GlassKind.Solid;
         double f = 0.3 + Math.Clamp(strength, 0, 1) * 1.4;
         static Color Mul(Color c, double f) => Color.FromArgb((byte)Math.Clamp(c.A * f, 6, 250), c.R, c.G, c.B);
         _tint.Background = seeThrough ? new LinearGradientBrush(Mul(t.A, f), Mul(t.B, f), 90) : new LinearGradientBrush(Opaque(t.Fallback), Opaque(Mix(t.Fallback, t.B)), 90);
         _backdrop.Visibility = kind == GlassKind.Image ? Visibility.Visible : Visibility.Collapsed;
-        if (kind != GlassKind.Image) _scrim.Background = null;
+        if (kind != GlassKind.Image) _scrim.Background = kind == GlassKind.Live && Glassy(t) ? LiveScrim(t, strength) : null;
         var r = Card.Resources;
         r["WFg"] = new SolidColorBrush(t.Fg);
         r["WDim"] = new SolidColorBrush(t.Dim);
@@ -219,6 +276,8 @@ public sealed class WidgetCard
         };
         // white text on glass gets a barely-there shadow
         Body.Effect = t.LightText && seeThrough && !NoTextShadow ? new DropShadowEffect { BlurRadius = 6, ShadowDepth = 0, Opacity = 0.3, RenderingBias = RenderingBias.Performance } : null;
+        _rim.BorderThickness = new Thickness(1);
+        if (_edgeColor != null) SetEdge(_edgeColor);   // a glowing edge stays through a change of theme
     }
 
     private static Color Opaque(Color c) => Color.FromRgb(c.R, c.G, c.B);
@@ -241,7 +300,8 @@ public sealed class WidgetCard
             _glass.Lens = new Point4D(10 + 8 * k, 14 * k, 1.6 * k, 1.3);
             _glass.Light = new Point4D(_lightDir.X, _lightDir.Y, 0.62, 0);
         }
-        // a little lighter at the top, deeper at the bottom: reads as tinted glass, not a flat grey plate
+        // a glass theme: the island's tint, as on the island; else a little lighter at the top, deeper at the bottom
+        if (Glassy(_theme)) { _scrim.Background = LiveScrim(_theme, _strength); return; }
         _scrim.Background = scrim.A == 0 ? null : new LinearGradientBrush(
             Color.FromArgb((byte)(scrim.A * 0.94), scrim.R, scrim.G, scrim.B), Color.FromArgb((byte)Math.Min(240, scrim.A * 1.08), scrim.R, scrim.G, scrim.B), 90);
     }
@@ -385,8 +445,9 @@ public sealed class DesktopWidgetWindow : Window
         {
             if (_shadow == null) return;
             var d = TimeSpan.FromMilliseconds(Motion.Reduced ? 1 : 220);
-            _shadow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(on ? 0.3 : 0.2, d));
-            _shadow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(on ? 36 : 30, d));
+            bool glow = _edge != null;
+            _shadow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(glow ? (on ? 1 : 0.9) : on ? 0.3 : 0.2, d));
+            _shadow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(glow ? (on ? 42 : 34) : on ? 36 : 30, d));
         };
 
         // press: in edit mode it moves at once; otherwise a press that travels a few pixels becomes a drag and a
@@ -437,6 +498,31 @@ public sealed class DesktopWidgetWindow : Window
     }
 
     public IntPtr Handle => _hwnd;
+
+    private Color? _edge;
+
+    /// <summary>Its own corner radius (the widget editor); a live-glass window keeps Windows' own rounding.</summary>
+    public void SetCornerRadius(double r)
+    {
+        if (Kind == GlassKind.Live) return;
+        Card.SetCornerRadius(r);
+        _shadowShape.CornerRadius = new CornerRadius(r);
+    }
+
+    /// <summary>
+    /// A glowing edge (the widget editor): the rim in the colour, and the shadow under the card becomes a soft glow
+    /// of it all round. null: the plain rim and shadow.
+    /// </summary>
+    public void SetEdge(Color? c)
+    {
+        _edge = c;
+        Card.SetEdge(c);
+        if (_shadow == null) return;
+        _shadow.BeginAnimation(DropShadowEffect.OpacityProperty, null);
+        _shadow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, null);
+        if (c is { } e) { _shadow.Color = e; _shadow.ShadowDepth = 0; _shadow.BlurRadius = 34; _shadow.Opacity = 0.9; }
+        else { _shadow.Color = Colors.Black; _shadow.ShadowDepth = 7; _shadow.BlurRadius = 30; _shadow.Opacity = 0.2; }
+    }
 
     /// <summary>The card's place and size on screen (DIPs) — what the grid, the glass and the settings mean by "the widget".</summary>
     public double CardX { get => Left + Pad; set => Left = value - Pad; }
@@ -559,6 +645,10 @@ public sealed class DesktopWidgetWindow : Window
     public void SendToBottom()
     {
         if (_hwnd == IntPtr.Zero || !_owned || Topmost) return;
-        Native.SetWindowPos(_hwnd, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+        // right above the desktop: under the window that is right above it. HWND_BOTTOM could put it under the
+        // desktop itself (Windows 11 with a live wallpaper), hidden until a click on the desktop (beta 1)
+        var desk = Native.DesktopWindow();
+        var above = desk == IntPtr.Zero ? IntPtr.Zero : Native.PreviousWindow(desk);
+        Native.SetWindowPos(_hwnd, above == IntPtr.Zero || above == _hwnd ? new IntPtr(1) : above, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
     }
 }

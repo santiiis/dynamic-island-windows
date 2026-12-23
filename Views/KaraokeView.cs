@@ -107,8 +107,15 @@ public sealed class KaraokeView : FrameworkElement
         if (want) CompositionTarget.Rendering += OnFrame; else CompositionTarget.Rendering -= OnFrame;
     }
 
+    private double _drawnAt = -1;
+
     private void OnFrame(object? sender, EventArgs e)
     {
+        // the light creeps along a letter at a time: 30 frames a second are as smooth to the eye; the change of line
+        // (the old one sliding off) keeps the screen's own rate
+        double now = _clock.Elapsed.TotalSeconds;
+        if (now - _changedAt > 0.8 && now - _drawnAt < 1 / 31.0) return;
+        _drawnAt = now;
         long t0 = Stopwatch.GetTimestamp();
         Step();
         Spent?.Invoke("frame: karaoke", Stopwatch.GetTimestamp() - t0);

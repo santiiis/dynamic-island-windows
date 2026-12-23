@@ -41,24 +41,52 @@ public static class Updater
         }
     }
 
+    /// <summary>
+    /// A beta ("2.3.0-beta.1" in the project's version): it counts as 2.3.0 but is older than the 2.3.0 that comes
+    /// out later, so the release is offered to whoever runs the beta.
+    /// </summary>
+    public static bool IsPrerelease => Informational.Contains('-');
+
+    /// <summary>The version as people read it: "2.3.0", or "2.3.0 beta 1".</summary>
+    public static string Display
+    {
+        get
+        {
+            if (!IsPrerelease) return Current.ToString(3);
+            var label = Informational[(Informational.IndexOf('-') + 1)..];
+            return Current.ToString(3) + " " + label.Replace('.', ' ');
+        }
+    }
+
+    /// <summary>The project's version as written ("2.3.0-beta.1"), without the commit it was built from.</summary>
+    private static string Informational
+    {
+        get
+        {
+            var v = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+            int plus = v.IndexOf('+');
+            return plus >= 0 ? v[..plus] : v;
+        }
+    }
+
     /// <summary>True when this copy was installed with the setup (so it can update itself).</summary>
     public static bool CanSelfUpdate => Uninstaller.InstalledUninstaller != null && !Uninstaller.IsDevBuild;
 
     /// <summary>The newer release, or null when this is the latest.</summary>
     public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default)
     {
-        return Parse(await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct), Current);
+        return Parse(await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct), Current, IsPrerelease);
     }
 
     /// <summary>GitHub's answer about the latest release: the update, or null when it is not newer than <paramref name="current"/>.</summary>
-    internal static UpdateInfo? Parse(string json, Version current)
+    internal static UpdateInfo? Parse(string json, Version current, bool prerelease = false)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest)) return null;
         latest = new Version(latest.Major, latest.Minor, Math.Max(0, latest.Build));
-        if (latest <= current) return null;
+        if (latest < current || latest == current && !prerelease) return null;   // a beta takes the release of its own number
 
         string? url = null, sha = null;
         long size = 0;

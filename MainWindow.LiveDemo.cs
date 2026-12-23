@@ -223,7 +223,7 @@ public partial class MainWindow
                 _pinnedOpen = true;
                 TabSettings.IsChecked = true;
                 Expand();
-                ((System.Windows.Controls.RadioButton)SettingsNav.Children[3]).IsChecked = true;
+                ShowSettingsPageOf(HideAppChips);
                 await Task.Delay(400);
                 RefreshSettingsPage();
                 BuildHideAppChips();
@@ -309,14 +309,13 @@ public partial class MainWindow
                 break;
             case "pillextra": // pillextra 120: as if the right grip were pulled
                 _settings.PillExtra = int.Parse(arg);
-                if (_mode == Mode.Compact) MorphTo(new Size(CompactWidth, CompactHeight));
+                if (_mode == Mode.Compact) MorphTo(PillSize(CompactWidth));
                 break;
-            case "layoutpage":    // Settings > Layout
+            case "layoutpage":    // Settings > Island
                 _pinnedOpen = true;
                 TabSettings.IsChecked = true;
                 Expand();
-                foreach (System.Windows.Controls.RadioButton nav in SettingsNav.Children)
-                    if (ReferenceEquals(((FrameworkElement)LayoutHost.Parent), SettingsSections.Children[SettingsNav.Children.IndexOf(nav)])) nav.IsChecked = true;
+                ShowSettingsPageOf(IslandHost);
                 break;
             case "quit":
                 Application.Current.Shutdown();

@@ -286,7 +286,8 @@ public partial class MainWindow
         {
             // test runs have a profile of their own: the user's sign-ins stay out of them
             var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DynamicIsland", App.TestRun ? "WebView2MusicTest" : "WebView2Music");
-            var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
+            // a liked track opened at a click plays at once (the click was in the island, not on the page)
+            var env = await CoreWebView2Environment.CreateAsync(null, dataDir, new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" });
             if (_musicWeb != web) return;   // closed meanwhile
             await web.EnsureCoreWebView2Async(env);
             if (_musicWeb != web) return;

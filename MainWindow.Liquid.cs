@@ -15,13 +15,13 @@ namespace DynamicIsland;
 public partial class MainWindow
 {
     // jelly: scale & lean, underdamped so they wobble a couple of times like a water drop
-    private readonly Spring _sx = new(1) { Stiffness = 420, Damping = 12 };
-    private readonly Spring _sy = new(1) { Stiffness = 420, Damping = 12 };
-    private readonly Spring _skew = new(0) { Stiffness = 300, Damping = 10 };
+    private readonly Spring _sx = new(1, MotionSpec.Jelly, MotionSpec.Scale);
+    private readonly Spring _sy = new(1, MotionSpec.Jelly, MotionSpec.Scale);
+    private readonly Spring _skew = new(0, MotionSpec.Skew, MotionSpec.Degrees);
 
     // floating window position while / after dragging
-    private readonly Spring _px = new(0) { Stiffness = 560, Damping = 38 };
-    private readonly Spring _py = new(0) { Stiffness = 560, Damping = 38 };
+    private readonly Spring _px = new(0, MotionSpec.Glide);
+    private readonly Spring _py = new(0, MotionSpec.Glide);
     private bool _posActive;
 
     private double _ripple;       // amplitude (px) of the wave running around the edge
@@ -29,7 +29,8 @@ public partial class MainWindow
     private double _audioLevel;
     private double _dripPhase;
 
-    private bool Liquid => _settings.LiquidWaves && !Lite;
+    /// <summary>The jelly: the outline ripples and wobbles (not with "Сдержанно" or less: nothing wobbles there).</summary>
+    private bool Liquid => _settings.LiquidWaves && !Lite && !Services.Motion.Calm;
     /// <summary>The waves slider: 1 at the default (60), from about 0.2 to 1.7.</summary>
     private double LiquidK => Math.Clamp(_settings.LiquidStrength, 10, 100) / 60.0;
 
@@ -37,7 +38,7 @@ public partial class MainWindow
     /// Light graphics: on weak PCs every effect is a full redraw of a see-through window on the CPU.
     /// Default: on when the graphics card is not fully accelerated or there are 4 logical cores or fewer.
     /// </summary>
-    private bool Lite => _settings.LiteGraphics ?? (AutoLite || _slowPcSeen || _batterySaver);
+    private bool Lite => (_settings.LiteGraphics ?? (AutoLite || _slowPcSeen || _batterySaver)) || _energySaver;   // Windows' energy saver wins over a choice of full graphics
 
     // the island watches its own animations: if many frames come late, light graphics switch on by themselves
     private bool _slowPcSeen;
@@ -54,25 +55,25 @@ public partial class MainWindow
             _slowPcSeen = true;
             Log.Write($"slow animations ({_animSlow}/{_animFrames} late frames): light graphics on");
             ApplyGlass(); UpdateAuraVisibility();
-            ShowToast("", L.T("Включена облегчённая графика"), L.T("Анимации шли рывками — эффекты выключены для плавности. Вернуть: Настройки → Поведение."));
+            ShowToast("", L.T("Включена облегчённая графика"), L.T("Анимации шли рывками — эффекты выключены для плавности. Вернуть: Настройки → Внешний вид → Графика."));
         }
         _animFrames = _animSlow = 0;
     }
     private static readonly bool AutoLite = (System.Windows.Media.RenderCapability.Tier >> 16) < 2 || Environment.ProcessorCount <= 4;
 
     // ---- reactive pill: the lower edge reaches for the cursor and breathes with the music ----
-    private readonly Spring _reach = new(0) { Stiffness = 210, Damping = 17 };
+    private readonly Spring _reach = new(0, MotionSpec.Reach, MotionSpec.Fraction);
     private Color? _albumColor;
 
-    private readonly Spring _lean = new(0) { Stiffness = 190, Damping = 16 };
+    private readonly Spring _lean = new(0, MotionSpec.Lean);
 
     // The pull, as two things that move at different speeds:
     //   "lead"  — the point of the outline nearest to the cursor: quick, a little springy;
     //   "body"  — the whole island (its content too): slower, goes part of the way.
     // Every other point of the outline sits between the two, by how far it is from the lead point —
     // so the nearest point reaches out first and the rest of the island follows it, edges included.
-    private readonly Spring _leadX = new(0) { Stiffness = 240, Damping = 15 }, _leadY = new(0) { Stiffness = 240, Damping = 15 };
-    private readonly Spring _bodyX = new(0) { Stiffness = 85, Damping = 13 }, _bodyY = new(0) { Stiffness = 85, Damping = 13 };
+    private readonly Spring _leadX = new(0, MotionSpec.Lead), _leadY = new(0, MotionSpec.Lead);
+    private readonly Spring _bodyX = new(0, MotionSpec.Body), _bodyY = new(0, MotionSpec.Body);
     private Point _pullPoint;          // the lead point, in island coordinates (smoothed, so it glides along the edge)
     private bool _pullPointSet;
 
@@ -85,8 +86,11 @@ public partial class MainWindow
     /// </summary>
     private void UpdateReach(Native.POINT cursor)
     {
-        double bump = 0, vx = 0, vy = 0;
-        if (_settings.Reactive && !_gameFront && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
+#if DEBUG
+        if (_testReachAt is { } fake) cursor = fake;   // tests: a cursor of their own, the real one left alone
+#endif
+        double bump = 0, vx = 0, vy = 0, mx = 0, my = 0;
+        if (_settings.Reactive && !Lite && !_gameFront && (_edge is Edge.Free or Edge.Top) && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
         {
             Point tl;
             try { tl = Island.PointToScreen(new Point(0, 0)); }
@@ -94,7 +98,7 @@ public partial class MainWindow
             // where the cursor is over the island at rest (without the shift the pull itself gave it —
             // otherwise the island would chase its own movement)
             double scale = UiScale;
-            double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value;
+            double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value + _magX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value + _magY.Value;
             double w = Island.ActualWidth, h = Island.ActualHeight, r = Radius(h);
             bool clampToStrip = _settings.ReserveTopSpace && _mode == Mode.Compact;
             double stripBottomLocal = clampToStrip ? (TopReservedHeightDip - IslandTopMargin) / scale : double.PositiveInfinity;
@@ -102,7 +106,17 @@ public partial class MainWindow
             double dy = y > h ? y - h : y < 0 ? y : 0;
             double dist = Math.Sqrt(dx * dx + dy * dy);
             const double range = 170;
-            if ((!clampToStrip || y <= stripBottomLocal) && dist > 0 && dist < range)
+            if (clampToStrip && y > stripBottomLocal)
+            {
+                // Cursor is below the reserved top strip (e.g. over browser tabs): do not pull or magnet.
+            }
+            else if (dist == 0)
+            {
+                // over it: the whole island leans a few pixels towards the cursor, as if drawn by a magnet
+                mx = Math.Clamp((x - w / 2) / Math.Max(1, w / 2), -1, 1) * MotionSpec.MagnetX;
+                my = Math.Clamp((y - h / 2) / Math.Max(1, h / 2), -1, 1) * MotionSpec.MagnetY;
+            }
+            else if (dist < range)
             {
                 double k = 1 - dist / range;
                 k = k * k * (3 - 2 * k);                     // smoothstep: soft start, firm end
@@ -116,7 +130,7 @@ public partial class MainWindow
                     _pullPoint = _pullPointSet ? new Point(_pullPoint.X + (near.X - _pullPoint.X) * 0.3, _pullPoint.Y + (near.Y - _pullPoint.Y) * 0.3) : near;
                     _pullPointSet = true;
                     double gap = Math.Max(0, ol - r);                         // from that point to the cursor
-                    double pull = Math.Min(20 * k, gap * 0.8);                // never past the cursor
+                    double pull = Math.Min(MotionSpec.ReachLead * k, gap * 0.8);   // never past the cursor
                     vx = ox / ol * pull; vy = oy / ol * pull;
                     if (clampToStrip)
                     {
@@ -128,12 +142,16 @@ public partial class MainWindow
         }
         // the body goes part of the way; attached to the screen edge it stays put, and floating it never
         // climbs higher than the gap above it
-        double follow = _settings.Docked ? 0 : 0.42;
+        double follow = Attached ? 0 : MotionSpec.ReachBody;
         double maxBodyDown = _settings.ReserveTopSpace && _mode == Mode.Compact
             ? Math.Max(0, (TopReservedHeightDip - IslandTopMargin) / Math.Max(0.1, UiScale) - Island.ActualHeight)
             : double.PositiveInfinity;
         double bx = vx * follow, by = Math.Clamp(vy * follow, -Math.Max(0, IslandTopMargin - 2), maxBodyDown);
-        bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05;
+        if (Attached) my = 0;
+        else if (_settings.ReserveTopSpace && _mode == Mode.Compact && my > maxBodyDown) my = maxBodyDown;
+        bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05
+                       || Math.Abs(_magX.Target - mx) + Math.Abs(_magY.Target - my) > 0.2;
+        _magX.Target = mx; _magY.Target = my;
         _reach.Target = bump;
         _leadX.Target = vx; _leadY.Target = vy;
         _bodyX.Target = bx; _bodyY.Target = by;
@@ -154,6 +172,10 @@ public partial class MainWindow
         {
             _chromaticTried = true;
             _chromatic = Views.ChromaticEffect.TryCreate();
+            // WPF leaves two kernel events behind each time a ps_2_0 shader comes back onto its render thread (its
+            // software stand-in is made again; the lens's ps_3_0 has none): taken off after every opening and notice,
+            // that was ~2 handles a time for good. A second user that is never drawn keeps it there.
+            if (_chromatic != null) Root.Children.Add(new System.Windows.Controls.Border { Visibility = Visibility.Collapsed, Effect = Views.ChromaticEffect.TryCreate() });
         }
         if (_chromatic == null || IslandBody.ActualWidth < 10) return;
 
@@ -173,7 +195,7 @@ public partial class MainWindow
         if (!_settings.Reactive || IslandShadow is not DropShadowEffect fx) return;
         var dur = TimeSpan.FromMilliseconds(1300);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        fx.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(color, Colors.Black, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
+        fx.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(color, _shadowRest, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         fx.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(1, fx.Opacity, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         fx.BeginAnimation(DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(52, fx.BlurRadius, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         fx.BeginAnimation(DropShadowEffect.ShadowDepthProperty, new DoubleAnimation(0, fx.ShadowDepth, dur) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
@@ -286,16 +308,20 @@ public partial class MainWindow
     /// <summary>Called every frame. Returns true while anything still moves.</summary>
     private bool StepLiquid(double dt)
     {
+        bool moments = StepMoments(dt);
         _sx.Step(dt);
         _sy.Step(dt);
         _skew.Step(dt);
         _press.Step(dt);
-        IslandScale.ScaleX = _sx.Value * _press.Value / 100;
-        IslandScale.ScaleY = _sy.Value * _press.Value / 100;
+        double grow = 1 + (MotionSpec.HoverScale - 1) * _hover.Value;   // a little bigger under the cursor
+        IslandScale.ScaleX = _sx.Value * _press.Value / 100 * grow;
+        IslandScale.ScaleY = _sy.Value * _press.Value / 100 * grow;
         IslandSkew.AngleX = _skew.Value;
+        SettleLean();
 
         if (_posActive)
         {
+            if (_dragging && _testCursor == null && !Native.KeyDown(SystemParameters.SwapButtons ? 0x02 : 0x01)) EndLostDrag();   // the primary button is up and no mouse-up came
             if (_dragging && !DragOnSpring)
             {
                 // while the hand holds it, the island sits exactly where the cursor is *now* (read this frame,
@@ -317,19 +343,15 @@ public partial class MainWindow
             }
             else { Left = _px.Value; Top = _py.Value; }
             if (FrostHost.IsVisible) { PlaceFrost(Island.ActualWidth, Island.ActualHeight); CaptureFrost(); }   // the glass's picture stays where it was taken
-            if (!_dragging && _px.IsSettled && _py.IsSettled)
-            {
-                _posActive = false;
-                ClampPosition();
-                SavePosition();
-            }
+            if (!_dragging && _px.IsSettled && _py.IsSettled) _posActive = false;
         }
 
         bool playing = _lastMedia?.IsPlaying == true && !_hidden && !_fullscreenHidden && !_gameFront && _settings.MusicWaves;
         if (!_morphEffectsFrozen)
         {
             double peak = playing ? _audio.Peak : 0;
-            _audioLevel += (peak - _audioLevel) * (peak > _audioLevel ? 0.45 : 0.08);
+            double follow = peak > _audioLevel ? 0.45 : 0.08;   // per 1/60 s: the same at any refresh rate
+            _audioLevel += (peak - _audioLevel) * (1 - Math.Pow(1 - follow, dt * 60));
             if (!playing && _audioLevel < 0.005) _audioLevel = 0;
 
             _ripple *= Math.Exp(-dt * 2.3);
@@ -341,19 +363,25 @@ public partial class MainWindow
         _reach.Step(dt);
         _lean.Step(dt);
         _leadX.Step(dt); _leadY.Step(dt); _bodyX.Step(dt); _bodyY.Step(dt);
-        IslandShift.X = _bodyX.Value;
-        IslandShift.Y = _y.Value + _bodyY.Value;
+        ShiftIsland();
         bool shapeMoving = Liquid && (_ripple > 0 || playing || _audioLevel > 0);
         bool reactive = _settings.Reactive && !Lite && _mode == Mode.Compact &&
                         (playing || _audioLevel > 0 || !_reach.IsSettled || _reach.Value > 0.01 || !_lean.IsSettled || PullMoving || PullVisible);
-        UpdateShape(shapeMoving);
+        UpdateShape(shapeMoving, fromFrame: true);
 
-        return shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
+        return moments || shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
     }
 
-    private double Radius(double h)
+    /// <summary>
+    /// The corner radius drawn now, for a shape <paramref name="h"/> thick: while the island moves, the radius spring
+    /// (so the corners change at their own pace, never past round, never past half the shape); at rest, the radius
+    /// that size has.
+    /// </summary>
+    private double Radius(double h) => _rendering ? Math.Clamp(_r.Value, Math.Min(4, h / 2), h / 2) : RestRadius(h);
+
+    private double RestRadius(double h)
     {
-        double full = _settings.Docked ? Math.Min(h / 2, h <= 60 ? 15 : 28) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
+        double full = Attached ? Math.Min(h / 2, h <= 60 ? 15 : 28) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
         // the user's choice, from a pill down to nearly square corners
         return Math.Max(Math.Min(4, h / 2), full * Math.Clamp(_settings.Roundness, 0, 100) / 100.0);
     }
@@ -380,29 +408,56 @@ public partial class MainWindow
         return g;
     }
 
-    private void UpdateShape(bool liquid)
+    /// <summary>The plain pill last drawn, in what makes it: a frame that would draw it again changes nothing.</summary>
+    private (double W, double H, double R, Edge Edge, bool Attached, double Bump, double BumpX)? _shapeDrawn;
+
+    private void UpdateShape(bool liquid, bool fromFrame = false)
     {
         double w = Island.Width, h = Island.Height;
         if (double.IsNaN(w) || double.IsNaN(h) || w < 2 || h < 2) return;
-        double r = Radius(h);
+        // drawn as if attached to the top edge, then turned to its own edge (upright on a side)
+        double fw = Vertical ? h : w, fh = Vertical ? w : h;
+        double r = Radius(fh);
 
-        // reactive bulge of the lower edge: towards the cursor, or a gentle wandering swell with the music
-        double bump = 0, bumpX = w / 2;
+        // reactive bulge of the free edge: towards the cursor, or a gentle wandering swell with the music
+        double bump = 0, bumpX = fw / 2;
         if (_settings.Reactive && !Lite && _mode == Mode.Compact)
         {
-            if (PullVisible) bump = -1; // handled by FlowGeometry below
-            else if (_audioLevel > 0.02) { bump = _audioLevel * 5.5; bumpX = w / 2 + Math.Sin(_dripPhase * 0.6) * w * 0.22; }
+            if (PullVisible && (_edge is Edge.Free or Edge.Top)) bump = -1; // handled by FlowGeometry below
+            else if (_audioLevel > 0.02) { bump = _audioLevel * 5.5; bumpX = fw / 2 + Math.Sin(_dripPhase * 0.6) * fw * 0.22; }
         }
 
         // the lead point's own movement, on top of what the whole island already moved by
-        Geometry g = bump < 0 ? FlowGeometry(w, h, r, _settings.Docked, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
-                   : liquid && !_settings.Docked ? LiquidGeometry(w, h, r)
-                   : PillGeometry(w, h, r, _settings.Docked, bumpX, bump);
+        bool flow = bump < 0, rippling = !flow && liquid && !Attached;
+        Geometry g = flow ? FlowGeometry(w, h, r, TopNotch, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value), _outline)
+                   : rippling ? LiquidGeometry(w, h, r, _outline)
+                   : OnEdge(PillGeometry(fw, fh, r, Attached, bumpX, bump), w, h);
         g.Freeze();
-        IslandShape.Data = g;
-        IslandShine.Data = g;
-        ShapeChanged(g, w);
+#if DEBUG
+        _lastShapeKind = flow ? "flow" : rippling ? "liquid" : "pill";
+#endif
+        var body = WithMoments(g, w, h);   // the second bubble and a notification's drop: the same body
+        // a frame (music playing, the cursor near) with the pill as it was: setting the same outline again threw away
+        // the shadow's cached blur, worked out again each frame on the GPU. The glass still follows the island
+        var key = (w, h, r, _edge, Attached, bump, bumpX);
+        bool plain = !flow && !rippling && _bubbleNow.R <= 0 && _dropNow.R <= 0;
+        if (fromFrame && plain && _shapeDrawn == key)
+        {
+            if (FrostHost.IsVisible) { PlaceFrost(w, h); CaptureFrost(); }
+            return;
+        }
+        _shapeDrawn = plain ? key : null;
+        IslandShape.Data = body;
+        IslandShine.Data = body;
+        ShapeChanged(body, w);
+        // the snow lies on the outline as drawn in this frame (its corners at the radius spring's pace, bent towards
+        // the cursor, rippling): put on it fifteen times a second, it shook against the island moving sixty
+        if (SnowLayer.IsVisible)
+            SnowLayer.Bend(g, flow || rippling ? _outline : null, _edge == Edge.Left ? 0 : r, _edge == Edge.Right ? 0 : r, w, h);
     }
+
+    /// <summary>The bent or rippling outline as the points it was drawn through (the island's coordinates).</summary>
+    private readonly List<Point> _outline = new(260);
 
     /// <summary>
     /// The outline with one point pulled out by "pull": every point moves the same way, less the further
@@ -410,9 +465,9 @@ public partial class MainWindow
     /// a whole has already moved after the pull; this is the extra reach of the part nearest the cursor.)
     /// Attached to the screen edge, the top stays on the edge.
     /// </summary>
-    private static Geometry FlowGeometry(double w, double h, double r, bool docked, Point lead, Vector pull)
+    private static Geometry FlowGeometry(double w, double h, double r, bool docked, Point lead, Vector pull, List<Point> pts)
     {
-        var pts = new List<Point>(220);
+        pts.Clear();
         double spread = 22 + h * 0.75;   // how wide the pulled-out part is
 
         void Add(double x, double y, double nx, double ny)
@@ -472,9 +527,9 @@ public partial class MainWindow
         return g;
     }
 
-    private Geometry LiquidGeometry(double W, double H, double R)
+    private Geometry LiquidGeometry(double W, double H, double R, List<Point> pts)
     {
-        var pts = new List<Point>(260);
+        pts.Clear();
         double L = 2 * (W - 2 * R) + 2 * (H - 2 * R) + 2 * Math.PI * R;
         int waves = Math.Max(3, (int)Math.Round(L / 150));
         bool playing = _lastMedia?.IsPlaying == true && _settings.MusicWaves;
@@ -576,9 +631,10 @@ public partial class MainWindow
         el.RenderTransform = new TransformGroup { Children = { st, tt } };
 
         var begin = TimeSpan.FromMilliseconds(delayMs);
-        bool hop = _settings.Bouncy;
-        var spring = new SpringEase { DampingRatio = Liquid ? 0.68 : hop ? 0.7 : 0.86 };
-        var move = TimeSpan.FromMilliseconds((Liquid ? 520 : hop ? 500 : 420) * (_settings.FastAnimations ? 0.65 : 1));
+        bool hop = !Services.Motion.Calm;
+        // the island's own spring: the content arrives and bounces together with the outline (Fast / Calm alike)
+        var spring = IslandEase();
+        var move = spring.Duration;
         st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(fromScale, 1, move) { BeginTime = begin, EasingFunction = spring });
         st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(fromScale, 1, move) { BeginTime = begin, EasingFunction = spring });
         if (slideX != 0)
@@ -592,10 +648,11 @@ public partial class MainWindow
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         });
 
-        // content comes into focus: soft first, sharp only at rest
-        var blur = new BlurEffect { Radius = 18, RenderingBias = RenderingBias.Performance };
+        // content comes into focus: a light blur first, sharp at rest (light: a big blur over a page costs frames)
+        if (Lite) { el.Effect = null; return; }
+        var blur = new BlurEffect { Radius = 8, RenderingBias = RenderingBias.Performance };
         el.Effect = blur;
-        var unblur = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(380))
+        var unblur = new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(300))
         {
             BeginTime = begin,
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
@@ -608,6 +665,7 @@ public partial class MainWindow
     private void Release()
     {
         if (_press.Target == 100) return;
+        _press.Use(Tame(MotionSpec.Press));
         _press.Target = 100;
         StartRendering();
     }
@@ -615,46 +673,114 @@ public partial class MainWindow
     // CSS "ease" and Morph island's content curve, cubic-bezier(.16, 1, .3, 1)
     private static readonly Views.CubicBezierEase CssEase = new(0.25, 0.1, 0.25, 1), ContentEase = new(0.16, 1, 0.3, 1);
 
-    /// <summary>
-    /// Morph island's content swap, leaving: 0.14 s to transparent and 6 px of blur, 0.2 s down to 0.9.
-    /// No blur with light graphics; with Windows' reduced animations it just goes.
-    /// </summary>
-    private void MorphOut(FrameworkElement el, Action done)
+    /// <summary>A view of the island (the pill, a page, a notification) coming or going, on springs of its own.</summary>
+    private sealed class ContentMotion(FrameworkElement view)
     {
-        if (Services.Motion.Reduced) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; done(); return; }
+        public readonly FrameworkElement View = view;
+        public readonly Spring Opacity = new(0, MotionSpec.ContentIn, MotionSpec.Fraction);
+        public readonly Spring Scale = new(1, MotionSpec.ContentGrow, MotionSpec.Scale);
+        public BlurEffect? Blur;
+        public Action? Gone;
+    }
+
+    private readonly Dictionary<FrameworkElement, ContentMotion> _content = [];
+
+    /// <summary>The view's motion, taken over from wherever the view is now (one that was hidden starts from nothing).</summary>
+    private ContentMotion ContentOf(FrameworkElement el, bool shown)
+    {
+        if (_content.TryGetValue(el, out var m)) return m;
+        m = new ContentMotion(el);
         var st = MorphScale(el);
-        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(140)) { EasingFunction = CssEase };
-        fade.Completed += (_, _) => done();
-        el.BeginAnimation(OpacityProperty, fade);
-        var shrink = new DoubleAnimation(0.9, TimeSpan.FromMilliseconds(200)) { EasingFunction = CssEase };
-        st.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
-        st.BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
-        if (Lite) { el.Effect = null; return; }
-        var blur = new BlurEffect { Radius = 0, RenderingBias = RenderingBias.Performance };
-        el.Effect = blur;
-        blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(0, 6, TimeSpan.FromMilliseconds(140)) { EasingFunction = CssEase });
+        m.Opacity.Snap(shown ? el.Opacity : 0);
+        m.Scale.Snap(shown ? st.ScaleX : MotionSpec.ContentScale);
+        el.BeginAnimation(OpacityProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        el.Opacity = m.Opacity.Value;
+        st.ScaleX = st.ScaleY = m.Scale.Value;
+        _content[el] = m;
+        return m;
+    }
+
+    /// <summary>No motion: the view is simply there (or not).</summary>
+    private void StopContent(FrameworkElement el, double opacity)
+    {
+        if (_content.Remove(el, out var m) && m.Blur != null && el.Effect == m.Blur) el.Effect = null;
+        var st = MorphScale(el);
+        el.BeginAnimation(OpacityProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        el.Opacity = opacity;
+        st.ScaleX = st.ScaleY = 1;
     }
 
     /// <summary>
-    /// Morph island's content swap, arriving 0.09 s later: 0.35 s from transparent and 6 px of blur, and from
-    /// 0.9 to full size over 0.6 s on cubic-bezier(.16, 1, .3, 1) — it glides in while the shape morphs.
+    /// Morph island's content swap, leaving: quickly to transparent and a little blur, down to 0.9.
+    /// Caught on its way in, it turns back from where it is. With Windows' reduced animations it just goes.
+    /// </summary>
+    private void MorphOut(FrameworkElement el, Action done)
+    {
+        if (Services.Motion.Reduced) { StopContent(el, 0); done(); return; }
+        var m = ContentOf(el, el.Visibility == Visibility.Visible);
+        m.Opacity.Use(MotionSpec.ContentOut);
+        m.Opacity.To(0);
+        m.Scale.Use(MotionSpec.ContentShrink);
+        m.Scale.To(MotionSpec.ContentScale);
+        m.Gone = done;
+        StartRendering();
+    }
+
+    /// <summary>
+    /// Morph island's content swap, arriving: from nothing it waits for the outline to get going, then comes into
+    /// focus and grows from 0.9 on the outline's own spring. Caught on its way out, it turns back at once.
     /// </summary>
     private void MorphIn(FrameworkElement el)
     {
+        bool shown = el.Visibility == Visibility.Visible;
         el.Visibility = Visibility.Visible;
-        if (Services.Motion.Reduced) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 1; el.Effect = null; return; }
-        var st = MorphScale(el);
-        var begin = TimeSpan.FromMilliseconds(90);
-        el.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)) { BeginTime = begin, EasingFunction = CssEase });
-        var grow = new DoubleAnimation(0.9, 1, TimeSpan.FromMilliseconds(600)) { BeginTime = begin, EasingFunction = ContentEase };
-        st.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        st.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-        if (Lite) { el.Effect = null; return; }
-        var blur = new BlurEffect { Radius = 6, RenderingBias = RenderingBias.Performance };
-        el.Effect = blur;
-        var unblur = new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(350)) { BeginTime = begin, EasingFunction = CssEase };
-        unblur.Completed += (_, _) => { if (el.Effect == blur) el.Effect = null; };
-        blur.BeginAnimation(BlurEffect.RadiusProperty, unblur);
+        if (Services.Motion.Reduced) { StopContent(el, 1); return; }
+        var m = ContentOf(el, shown);
+        double delay = m.Opacity.Value < 0.05 ? MotionSpec.ContentDelay : 0;
+        m.Opacity.Use(MotionSpec.ContentIn);
+        m.Opacity.To(1, delay);
+        m.Scale.Use(OutlineSpring(MotionSpec.ContentGrow));
+        m.Scale.To(1, delay);
+        m.Gone = null;
+        StartRendering();
+    }
+
+    /// <summary>Called every frame. Returns true while a view is still coming or going.</summary>
+    private bool StepContent(double dt)
+    {
+        if (_content.Count == 0) return false;
+        List<ContentMotion>? arrived = null;
+        foreach (var m in _content.Values)
+        {
+            m.Opacity.Step(dt);
+            m.Scale.Step(dt);
+            double o = Math.Clamp(m.Opacity.Value, 0, 1);
+            m.View.Opacity = o;
+            var st = MorphScale(m.View);
+            st.ScaleX = st.ScaleY = m.Scale.Value;
+            // out of focus as it fades (none with light graphics: a blur over a whole page costs frames)
+            double blur = Lite ? 0 : MotionSpec.ContentBlur * (1 - o);
+            if (blur > 0.3)
+            {
+                m.Blur ??= new BlurEffect { RenderingBias = RenderingBias.Performance };
+                m.Blur.Radius = blur;
+                if (m.View.Effect != m.Blur) m.View.Effect = m.Blur;
+            }
+            else if (m.Blur != null && m.View.Effect == m.Blur) m.View.Effect = null;
+            if (m.Opacity.IsSettled && m.Scale.IsSettled) (arrived ??= []).Add(m);
+        }
+        if (arrived == null) return true;
+        foreach (var m in arrived)
+        {
+            _content.Remove(m.View);
+            if (m.Blur != null && m.View.Effect == m.Blur) m.View.Effect = null;
+            if (m.Opacity.Target <= 0) m.Gone?.Invoke();
+        }
+        return _content.Count > 0;
     }
 
     /// <summary>The view's scale, about its middle (Reveal's slide is kept in the same group for the tabs).</summary>

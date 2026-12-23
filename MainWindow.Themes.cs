@@ -29,6 +29,8 @@ public partial class MainWindow
         new("summer", "Лето", true, "#0D2638", "#FFC94D", "none", "summer"),
         new("autumn", "Осень", true, "#2A1A0F", "#FF8A3D", "none", "autumn"),
         new("winter", "Зима", true, "#0E1626", "#9FD3FF", "none", "winter"),
+        // the New Year: deep fir green, gold, a warm red glow from below; it also turns the New Year mood on
+        new("newyear", "Новый год", true, "#0D2418", "#FFC94D", "festive"),
         new("midnight", "Полночь", true, "#000000", "#30D158", "none"),
         new("graphite", "Графит", true, "#1C1C1E", "#0A84FF", "mono"),
         new("ocean", "Океан", true, "#0F2A44", "#4CB8FF", "ocean"),
@@ -106,9 +108,15 @@ public partial class MainWindow
         _settings.AccentColor = t.Accent;
         _settings.Aura = t.Aura;
         _settings.Scene = t.Scene;
+        if (t.Id == "newyear")
+        {
+            if (!NewYearOn) _settings.NewYearMode = "on";
+            if (string.IsNullOrEmpty(_settings.Garland)) _settings.Garland = "lights";
+        }
         if (IsGlassScene(t.Scene)) _settings.Glass = true;   // a glass theme is glass
         _settings.Save();
         ApplyScene();
+        ApplyNewYear();
         ApplyTheme();
         ApplyThemeLocal();
         ApplyGlass();

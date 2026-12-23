@@ -43,7 +43,11 @@ public partial class MainWindow
     private readonly ScreenRecording _recording = new();
     private bool _busy;
 
-    private void InitHome() => BuildHome();
+    private void InitHome()
+    {
+        BuildHome();
+        InitTileReorder();
+    }
 
     // three big ones get a wide tile, the rest are round buttons - like Control Centre
     private static readonly HashSet<string> WideActions = ["region", "full", "ocr"];
@@ -66,7 +70,8 @@ public partial class MainWindow
     private void BuildHome()
     {
         ActionsGrid.Children.Clear();
-        var chosen = AllActions.Where(a => _settings.Actions.Contains(a.Id)).ToList();
+        // in the order the user put them (Settings or Ctrl + drag on Home)
+        var chosen = _settings.Actions.Select(id => AllActions.FirstOrDefault(a => a.Id == id)).Where(a => a.Id != null).Distinct().ToList();
         var wide = chosen.Where(a => WideActions.Contains(a.Id)).ToList();
         var round = chosen.Where(a => !WideActions.Contains(a.Id)).ToList();
         double wideWidth = wide.Count == 0 ? 0 : Math.Floor((568 - 8.0 * wide.Count) / wide.Count);
@@ -82,6 +87,7 @@ public partial class MainWindow
                 Tag = rec ? "\uE71A" : glyph,
                 Content = rec ? L.T("Стоп") : label,
                 Width = WideActions.Contains(id) ? wideWidth : roundWidth,
+                Uid = id,
             };
             if (WideActions.Contains(id)) b.Background = ChipBrush(id);
             else
@@ -106,6 +112,8 @@ public partial class MainWindow
         // weather alone stretches over the whole row
         if (!_settings.HomeMusic)
         {
+            HomeStrips.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            HomeStrips.ColumnDefinitions[1].Width = GridLength.Auto;
             Grid.SetColumn(HomeWeather, 0);
             Grid.SetColumnSpan(HomeWeather, 2);
             HomeWeather.Width = double.NaN;
@@ -113,10 +121,15 @@ public partial class MainWindow
         }
         else
         {
-            Grid.SetColumn(HomeWeather, 1);
+            // the weather after the music, or before it (Ctrl + drag one onto the other)
+            bool weatherFirst = _settings.HomeWeatherFirst;
+            HomeStrips.ColumnDefinitions[0].Width = weatherFirst ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+            HomeStrips.ColumnDefinitions[1].Width = weatherFirst ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            Grid.SetColumn(HomeMusic, weatherFirst ? 1 : 0);
+            Grid.SetColumn(HomeWeather, weatherFirst ? 0 : 1);
             Grid.SetColumnSpan(HomeWeather, 1);
             HomeWeather.Width = 176;
-            HomeWeather.Margin = new Thickness(8, 0, 0, 0);
+            HomeWeather.Margin = new Thickness(weatherFirst ? 0 : 8, 0, weatherFirst ? 8 : 0, 0);
         }
 
         if (!actions && !_settings.HomeMusic && !_settings.HomeWeather)
@@ -340,5 +353,48 @@ public partial class MainWindow
         };
         ShowToast("", L.T("Запись экрана началась"), L.F("{0} · стоп: Ctrl+Alt+R или кнопка на «Главной»", what),
             null, (Brush)FindResource("Danger"), ms: 2200);
+    }
+
+    // ------------------------------------------------------------------ Ctrl + drag a tile
+
+    /// <summary>
+    /// Tiles the user may put in another order with Ctrl + drag, kept between starts: Home's blocks, its buttons
+    /// (wide among wide, round among round), music and weather; on System, its rows and the tiles in each row.
+    /// </summary>
+    private void InitTileReorder()
+    {
+        void Keep(string name, Panel panel) { _settings.TileOrder[name] = Views.TileReorder.Order(panel); _settings.Save(); }
+        void Reorderable(string name, Panel panel, Action? after = null)
+        {
+            Views.TileReorder.Apply(panel, _settings.TileOrder.GetValueOrDefault(name));
+            after?.Invoke();
+            Views.TileReorder.Attach(panel, () => { Keep(name, panel); after?.Invoke(); });
+        }
+
+        Reorderable("home", HomePage);
+        Views.TileReorder.Attach(ActionsGrid, () =>
+        {
+            var shown = Views.TileReorder.Order(ActionsGrid);
+            _settings.Actions = shown.Concat(_settings.Actions.Where(a => !shown.Contains(a))).ToList();
+            _settings.Save();
+        }, can: (a, b) => WideActions.Contains(Views.TileReorder.KeyOf(a)) == WideActions.Contains(Views.TileReorder.KeyOf(b)));
+        Views.TileReorder.Attach(HomeStrips, () => _settings.Save(), move: (_, _) =>
+        {
+            _settings.HomeWeatherFirst = !_settings.HomeWeatherFirst;
+            BuildHome();
+            return true;
+        });
+
+        Reorderable("system", SystemPage);
+        foreach (var (name, row) in new[] { ("system-load", SystemLoads), ("system-row2", SystemRow2), ("system-row3", SystemRow3) })
+            Reorderable(name, row, () => EvenGaps(row));
+    }
+
+    /// <summary>A row of tiles keeps its gaps between neighbours, not at the ends, whatever their order.</summary>
+    private static void EvenGaps(Panel row)
+    {
+        var tiles = row.Children.OfType<FrameworkElement>().ToList();
+        for (int i = 0; i < tiles.Count; i++)
+            tiles[i].Margin = new Thickness(i == 0 ? 0 : 5, tiles[i].Margin.Top, i == tiles.Count - 1 ? 0 : 5, tiles[i].Margin.Bottom);
     }
 }

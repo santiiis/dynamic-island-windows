@@ -23,7 +23,12 @@ public static class NotesStore
         {
             if (File.Exists(FilePath)) return JsonSerializer.Deserialize<List<Note>>(File.ReadAllText(FilePath)) ?? [];
         }
-        catch (Exception ex) { Log.Write("notes: read: " + ex.GetType().Name + ": " + ex.Message); }
+        catch (Exception ex)
+        {
+            Log.Write("notes: read: " + ex.GetType().Name + ": " + ex.Message);
+            // kept aside: the next save must not write an empty list over notes that couldn't be read
+            try { File.Copy(FilePath, FilePath + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: false); } catch { /* nothing to keep */ }
+        }
         return [];
     }
 
@@ -33,7 +38,10 @@ public static class NotesStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Notes, new JsonSerializerOptions { WriteIndented = true }));
+            // written whole to a file beside it, then put in its place: a crash mid-write never leaves half a file
+            var tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(Notes, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(tmp, FilePath, overwrite: true);
         }
         catch (Exception ex) { Log.Write("notes: save: " + ex.GetType().Name + ": " + ex.Message); }
     }

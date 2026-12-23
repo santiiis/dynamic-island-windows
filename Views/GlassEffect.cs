@@ -121,7 +121,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
             try
             {
                 var ps = new PixelShader();
-                ps.SetStreamSource(new MemoryStream(ChromaticEffect.Compile(Hlsl, "main", "ps_3_0")));
+                ps.SetStreamSource(new MemoryStream(Native.CompileShader(Hlsl, "main", "ps_3_0")));
                 _shader = ps;
             }
             catch (Exception e) { Log.Write("glass shader: " + e.Message); }

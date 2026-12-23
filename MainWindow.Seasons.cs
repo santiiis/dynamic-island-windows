@@ -35,6 +35,7 @@ public partial class MainWindow
     private void SeasonTick()
     {
         if (Season.Kind.Length == 0) { _seasonTimer.Stop(); return; }
+        if (Morphing) { _seasonLast = DateTime.UtcNow; return; }   // the scene waits while the island moves
         var now = DateTime.UtcNow;
         double dt = (now - _seasonLast).TotalSeconds;
         _seasonLast = now;

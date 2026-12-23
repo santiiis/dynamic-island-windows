@@ -22,17 +22,17 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ sizes
 
-    /// <summary>The sizes a widget looks good in (S, M, L).</summary>
-    private static string SizesOf(WidgetKind k) => k.Id switch
-    {
-        "music" => "SML", "weather" => "SML", "clock" => "SL", "calendar" => "SM", "month" => "ML", "worldclock" => "ML",
-        "sun" => "SM", "photos" => "SML", "notes" => "SML", "todo" or "reminders" or "clipboard" or "launcher" or "top" => "ML",
-        "calc" => "L", "system" => "SML", "breathe" => "SML",
-        _ => "SM",
-    };
+    /// <summary>The shapes a widget takes: every one of the six (see MainWindow.WidgetShapes).</summary>
+    private static string SizesOf(WidgetKind k) => "SMTLWG";
 
-    private static char Letter(WidgetSize s) => s switch { WidgetSize.Small => 'S', WidgetSize.Medium => 'M', _ => 'L' };
-    private static WidgetSize FromLetter(char c) => c switch { 'S' => WidgetSize.Small, 'L' => WidgetSize.Large, _ => WidgetSize.Medium };
+    private static char Letter(WidgetSize s) => s switch
+    {
+        WidgetSize.Small => 'S', WidgetSize.Medium => 'M', WidgetSize.Tall => 'T', WidgetSize.Wide => 'W', WidgetSize.Grand => 'G', _ => 'L',
+    };
+    private static WidgetSize FromLetter(char c) => c switch
+    {
+        'S' => WidgetSize.Small, 'L' => WidgetSize.Large, 'T' => WidgetSize.Tall, 'W' => WidgetSize.Wide, 'G' => WidgetSize.Grand, _ => WidgetSize.Medium,
+    };
 
     /// <summary>The size the user chose for this widget (if it allows it), else its own.</summary>
     private WidgetSize SizeFor(WidgetKind k) =>
@@ -284,33 +284,6 @@ public partial class MainWindow
     /// <summary>Where a dragged widget would land.</summary>
     private void ShowGridTarget(DesktopWidgetWindow? w) => ShowGridGhost(w == null ? null : SnapRect(w.CardRect));
 
-    // ------------------------------------------------------------------ resizing by the corner
-
-    private char? _resizeTo;
-
-    /// <summary>While the corner is dragged: the allowed size nearest to it lights up on the grid.</summary>
-    private void ResizingWidget(DesktopWidgetWindow w, Point cursor)
-    {
-        var kind = WidgetKinds.First(k => k.Id == w.Id);
-        var letters = SizesOf(kind);
-        if (letters.Length < 2) return;
-        var sizes = letters.Select(c => { var (sw, sh) = SizeOf(FromLetter(c)); return new Size(sw, sh); }).ToList();
-        int i = GridLayout.NearestSize(new Size(Math.Max(1, cursor.X - w.CardX), Math.Max(1, cursor.Y - w.CardY)), sizes);
-        _resizeTo = letters[i];
-        ShowGridGhost(SnapRect(new Rect(w.CardX, w.CardY, sizes[i].Width, sizes[i].Height)));
-    }
-
-    private void ResizedWidget(DesktopWidgetWindow w)
-    {
-        ShowGridGhost(null);
-        if (_resizeTo is not { } letter) return;
-        _resizeTo = null;
-        var kind = WidgetKinds.First(k => k.Id == w.Id);
-        if (letter == Letter(SizeFor(kind))) return;
-        _settings.WidgetSizeOf[w.Id] = letter.ToString();
-        RebuildWidget(w.Id);
-    }
-
     // ------------------------------------------------------------------ rebuilding one widget (new size, colours)
 
     private void RebuildWidget(string id)
@@ -330,6 +303,7 @@ public partial class MainWindow
     // ------------------------------------------------------------------ the widget editor (a glass popover beside the widget)
 
     private Window? _widgetEditor;
+    private (string Id, double Offset) _editorScroll = ("", 0);
 
     private static readonly Color[] Palette =
     [
@@ -370,24 +344,24 @@ public partial class MainWindow
         if (sizes.Length > 1)
         {
             stack.Children.Add(Head(L.T("Размер")));
-            var seg = new StackPanel { Orientation = Orientation.Horizontal };
+            var seg = new WrapPanel();
             var current = SizeFor(kind);
             foreach (var ch in sizes)
             {
                 var size = FromLetter(ch);
                 var (sw, sh) = SizeOf(size);
-                var shape = new Border { Width = sw / 12, Height = sh / 12, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1.4), BorderBrush = white, Margin = new Thickness(0, 0, 0, 5), HorizontalAlignment = HorizontalAlignment.Center };
-                var label = new TextBlock { Text = size switch { WidgetSize.Small => L.T("Маленький"), WidgetSize.Medium => L.T("Средний"), _ => L.T("Большой") }, FontSize = 12, Foreground = white, HorizontalAlignment = HorizontalAlignment.Center };
+                // a little picture of the shape, all to one scale, so 3×2 is visibly wider than 2×1
+                var shape = new Border { Width = sw / 14, Height = sh / 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1.4), BorderBrush = white, Margin = new Thickness(0, 0, 0, 5), HorizontalAlignment = HorizontalAlignment.Center };
+                var label = new TextBlock { Text = SizeLabel(size), FontSize = 12, Foreground = white, HorizontalAlignment = HorizontalAlignment.Center };
                 var cellContent = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { shape, label } };
                 bool on = size == current;
                 var cell = WKey(cellContent, on ? Solid(0xFF, 0xFF, 0xFF, 0x40) : Brushes.Transparent, null, () =>
                 {
-                    _settings.WidgetSizeOf[id] = ch.ToString();
+                    ResizeWidget(id, size);
                     _settings.Save();
-                    RebuildWidget(id);
                     ShowWidgetEditor(id);
-                }, 88, 64, 14, evenWhenEditing: true);
-                cell.Margin = new Thickness(0, 0, 4, 0);
+                }, 92, 64, 14, evenWhenEditing: true);
+                cell.Margin = new Thickness(0, 0, 4, 4);
                 seg.Children.Add(cell);
             }
             stack.Children.Add(GlassGroup(seg, 20));
@@ -448,6 +422,9 @@ public partial class MainWindow
         }
         stack.Children.Add(accents);
 
+        // its own look: picture, corners, text, glowing edge
+        AddLookEditor(stack, id, Head);
+
         // the widget's own options
         var extra = WidgetOptions(id);
         if (extra != null) { stack.Children.Add(Head(L.T("Параметры"))); stack.Children.Add(extra); }
@@ -458,9 +435,13 @@ public partial class MainWindow
         remove.Margin = new Thickness(0, 18, 0, 0);
         stack.Children.Add(remove);
 
+        // taller than the screen (all the look options): it scrolls; opened again after a change, at the same place
+        var scroll = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, MaxHeight = SystemParameters.WorkArea.Height - 16 - 32 };
+        if (_editorScroll.Id == id) scroll.Loaded += (_, _) => scroll.ScrollToVerticalOffset(_editorScroll.Offset);
+        scroll.ScrollChanged += (_, _) => _editorScroll = (id, scroll.VerticalOffset);
         var sheet = new Border
         {
-            Width = 340, CornerRadius = new CornerRadius(26), Padding = new Thickness(18, 16, 18, 16), Child = stack, BorderThickness = new Thickness(1.2),
+            Width = 340, CornerRadius = new CornerRadius(26), Padding = new Thickness(18, 16, 18, 16), Child = scroll, BorderThickness = new Thickness(1.2),
             Background = new LinearGradientBrush(Color.FromArgb(PanelGlass ? (byte)0xA6 : (byte)0xF2, 0x18, 0x18, 0x1E), Color.FromArgb(PanelGlass ? (byte)0xC0 : (byte)0xF2, 0x10, 0x10, 0x16), 90),
             BorderBrush = new LinearGradientBrush
             {
@@ -512,6 +493,8 @@ public partial class MainWindow
         var white = Brushes.White;
         switch (id)
         {
+            case "folder":
+                return FolderOptions();
             case "water":
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -760,7 +743,7 @@ public partial class MainWindow
 
     private FrameworkElement WidgetSetCards(bool onIsland)
     {
-        var wrap = new WrapPanel();
+        var wrap = new WrapPanel();   // in the island two cards to a row (270 + 10 each, 570 DIP inside the tile)
         foreach (var (name, about, ids) in WidgetSets)
         {
             var icons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
@@ -778,7 +761,7 @@ public partial class MainWindow
                 new TextBlock { Text = about, FontSize = 11.5, Foreground = new SolidColorBrush(Color.FromArgb(0xA8, 0xFF, 0xFF, 0xFF)), TextWrapping = TextWrapping.Wrap },
             } };
             var set = ids;
-            var card = WKey(content, Solid(0xFF, 0xFF, 0xFF, 0x14), null, () => { AddWidgetSet(set); if (onIsland) RenderWidgetsPage(); }, onIsland ? 280 : 190, double.NaN, 18, evenWhenEditing: true);
+            var card = WKey(content, Solid(0xFF, 0xFF, 0xFF, 0x14), null, () => { AddWidgetSet(set); if (onIsland) RenderWidgetsPage(); }, onIsland ? 270 : 190, double.NaN, 18, evenWhenEditing: true);
             card.Height = double.NaN; card.Margin = new Thickness(0, 0, 10, 10); card.ToolTip = L.T("Добавить набор на рабочий стол");
             ((FrameworkElement)card.Tag).HorizontalAlignment = HorizontalAlignment.Left;
             wrap.Children.Add(card);

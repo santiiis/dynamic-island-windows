@@ -17,7 +17,7 @@ public static class HookRelay
     {
         string evt = args.Length > 1 && !args[1].StartsWith("--") ? args[1] : "Notification";
         int s = Array.IndexOf(args, "--src");
-        string src = s >= 0 && s + 1 < args.Length && args[s + 1] == "codex" ? "codex" : "claude";
+        string src = s >= 0 && s + 1 < args.Length && args[s + 1] is "codex" or "antigravity" ? args[s + 1] : "claude";
         bool permission = evt == "PermissionRequest";
         var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
         try
@@ -43,7 +43,8 @@ public static class HookRelay
                         Write(src, evt, $"the island answered {(int)response.StatusCode}" + (response.StatusCode == HttpStatusCode.Forbidden ? " (the token in .atoll\\bridge.token is not the island's)" : ""));
                     else if (permission)
                     {
-                        var answer = new StreamReader(response.Content.ReadAsStream(), Encoding.UTF8).ReadToEnd();
+                        string answer;
+                        using (var reader = new StreamReader(response.Content.ReadAsStream(), Encoding.UTF8)) answer = reader.ReadToEnd();
                         if (answer.Length > 0) { stdout.Write(answer); return 0; }
                     }
                 }
@@ -53,8 +54,10 @@ public static class HookRelay
             }
         }
         catch (Exception e) { Write(src, evt, e.GetType().Name + ": " + e.Message); }
-        // Codex wants JSON (not plain text) on stdout from a Stop hook
+        // Codex wants JSON (not plain text) on stdout from a Stop hook; Antigravity a decision ("continue" would keep
+        // the agent going: anything else lets it stop)
         if (src == "codex" && evt == "Stop") stdout.Write("{}");
+        if (src == "antigravity" && evt == "Stop") stdout.Write("{\"decision\":\"stop\"}");
         return 0;
     }
 
@@ -80,7 +83,7 @@ public static class HookRelay
             if (File.Exists(log) && new FileInfo(log).Length > 65536)
             {
                 var text = File.ReadAllText(log, utf8);
-                File.WriteAllText(log, text[^32768..], utf8);
+                File.WriteAllText(log, text[Math.Max(0, text.Length - 32768)..], utf8);   // a file of wide characters can be under 32768 of them
             }
             File.AppendAllText(log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {src} {evt}: {what}{Environment.NewLine}", utf8);
         }

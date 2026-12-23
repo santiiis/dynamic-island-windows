@@ -20,7 +20,10 @@ public static class MagCapture
     private static volatile int _works = -1;
 
     // the fields below are only touched on the magnifier's thread
-    private static IntPtr _host, _mag, _excluded;
+    private static IntPtr _host, _mag, _excluded, _excludedAlso;
+
+    /// <summary>One more window the picture leaves out (the New Year snowfall over the screen); set on the UI thread.</summary>
+    public static volatile IntPtr Also;
     private static int _magW, _magH;
     private static bool _initialized;
     private static byte[]? _full;
@@ -135,7 +138,7 @@ public static class MagCapture
             }) { IsBackground = true, Name = "Atoll glass" };
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
-            ready.Wait();
+            if (!ready.Wait(TimeSpan.FromSeconds(5))) { Fail("its thread didn't start"); return null; }
             return _thread;
         }
     }
@@ -198,10 +201,13 @@ public static class MagCapture
             if (!Native.MagSetImageScalingCallback(_mag, Callback)) { Fail("MagSetImageScalingCallback failed"); return false; }
             Log.Write($"glass (magnifier): window {_magW}x{_magH}");
         }
-        if (_excluded != exclude)
+        var also = Also;
+        if (_excluded != exclude || _excludedAlso != also)
         {
-            if (!Native.MagSetWindowFilterList(_mag, Native.MW_FILTERMODE_EXCLUDE, 1, [exclude])) { Fail("MagSetWindowFilterList failed"); return false; }
+            IntPtr[] list = also != IntPtr.Zero ? [exclude, also] : [exclude];
+            if (!Native.MagSetWindowFilterList(_mag, Native.MW_FILTERMODE_EXCLUDE, list.Length, list)) { Fail("MagSetWindowFilterList failed"); return false; }
             _excluded = exclude;
+            _excludedAlso = also;
         }
         return true;
     }

@@ -159,7 +159,8 @@ public static class HeadsetBattery
         while (DateTime.Now < deadline)
         {
             var read = fs.ReadAsync(buf, 0, buf.Length);
-            if (!read.Wait(deadline - DateTime.Now) ) return null;
+            var left = deadline - DateTime.Now;
+            if (left <= TimeSpan.Zero || !read.Wait(left)) return null;
             if (read.Result < 7) continue;
             if (buf[0] is not (0x11 or 0x10) || buf[1] != dev) continue;
             if (buf[2] == 0xFF && buf[3] == featIdx) return null;                 // HID++ 2.0 error

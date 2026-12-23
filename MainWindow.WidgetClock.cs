@@ -217,6 +217,7 @@ public partial class MainWindow
         }
         var (controls, playIcon) = PlayResetRow(() =>
         {
+            if (!MayReplaceTimer(TimerKind.Timer)) return;
             if (_timer.Kind != TimerKind.Timer) { _timer.SetKind(TimerKind.Timer); _timer.SetDuration(TimeSpan.FromMinutes(5)); }
             if (_timer.Running) _timer.Pause(); else _timer.Start();
             RenderTimer();
@@ -227,7 +228,7 @@ public partial class MainWindow
             bool mine = _timer.Kind == TimerKind.Timer;
             time.Text = mine ? _timer.Display : "05:00";
             phase.Text = mine && _timer.Active ? _timer.Phase : L.T("таймер");
-            set(mine && _timer.Active ? Math.Max(0.01, 1 - _timer.Progress) : 0);
+            set(mine && _timer.Active ? Math.Max(0.01, _timer.Progress) : 0);
             playIcon.Text = mine && _timer.Running ? "" : "";
         };
     }
@@ -242,10 +243,11 @@ public partial class MainWindow
         ring.HorizontalAlignment = HorizontalAlignment.Center;
         var (controls, playIcon) = PlayResetRow(() =>
         {
+            if (!MayReplaceTimer(TimerKind.Pomodoro)) return;
             if (_timer.Kind != TimerKind.Pomodoro) _timer.SetKind(TimerKind.Pomodoro);
-            if (_timer.Running) _timer.Pause(); else _timer.Start();
+            if (_timer.Running) _timer.Pause(); else { _timer.Start(); PomodoroFocusOn(); }
             RenderTimer();
-        }, () => { if (_timer.Kind == TimerKind.Pomodoro) { _timer.Reset(); RenderTimer(); } });
+        }, () => { if (_timer.Kind == TimerKind.Pomodoro) { _timer.Reset(); PomodoroFocusOff(); RenderTimer(); } });
         controls.Margin = new Thickness(0, 8, 0, 0);
 
         FrameworkElement Stepper(string label, Func<int> get, Action<int> put, int min, int max)
@@ -270,7 +272,7 @@ public partial class MainWindow
             bool mine = _timer.Kind == TimerKind.Pomodoro;
             time.Text = mine ? _timer.Display : $"{_settings.PomodoroWorkMin:00}:00";
             phase.Text = mine && _timer.Active ? _timer.Phase : L.T("помодоро");
-            set(mine && _timer.Active ? Math.Max(0.01, 1 - _timer.Progress) : 0);
+            set(mine && _timer.Active ? Math.Max(0.01, _timer.Progress) : 0);
             playIcon.Text = mine && _timer.Running ? "" : "";
             int n = PomodoroCount.Today(_settings.PomodoroCountedOn, _settings.PomodoroDone, DateTime.Now);
             today.Text = n == 0 ? L.T("Сегодня ещё ни одной сессии") : L.F("Сегодня сессий: {0}", n) + "  " + new string('●', Math.Min(n, 8));
@@ -300,7 +302,7 @@ public partial class MainWindow
         void Rebuild()
         {
             list.Children.Clear();
-            foreach (var a in _settings.Alarms.Take(4))
+            foreach (var a in _settings.Alarms.Take(DayPlan.MaxAlarms))
             {
                 var alarm = a;
                 var time = W(a.Time.ToString(@"hh\:mm"), 22, FontWeights.Light, a.Enabled ? Brushes.White : Dim, big: true);
@@ -312,7 +314,7 @@ public partial class MainWindow
                     Child = new Ellipse { Width = 18, Height = 18, Fill = Brushes.White, HorizontalAlignment = a.Enabled ? HorizontalAlignment.Right : HorizontalAlignment.Left, Margin = new Thickness(2, 0, 2, 0) },
                 };
                 System.Windows.Automation.AutomationProperties.SetName(onOff, L.T("Включить или выключить"));
-                onOff.MouseLeftButtonUp += (_, e) => { if (_widgetsEditing) return; e.Handled = true; alarm.Enabled = !alarm.Enabled; Save(); Rebuild(); };
+                onOff.MouseLeftButtonUp += (_, e) => { if (_widgetsEditing) return; e.Handled = true; alarm.Enabled = !alarm.Enabled; AlarmService.Arm(alarm, DateTime.Now); Save(); Rebuild(); };
                 var del = WKey(Glyph("", 10, Dim), Brushes.Transparent, null, () => { _settings.Alarms.Remove(alarm); if (picked == alarm) picked = _settings.Alarms.FirstOrDefault(); Save(); Rebuild(); }, 26, 26, 13, name: L.T("Удалить"));
                 del.VerticalAlignment = VerticalAlignment.Center;
                 var row = new DockPanel { Margin = new Thickness(0, 0, 0, 2), Background = Brushes.Transparent, Cursor = Cursors.Hand };
@@ -324,11 +326,11 @@ public partial class MainWindow
                                          Background = a == picked ? Solid(0xFF, 0xFF, 0xFF, 0x22) : Solid(0xFF, 0xFF, 0xFF, 0x0E) };
                 list.Children.Add(plate);
             }
-            if (_settings.Alarms.Count < 4)
+            if (_settings.Alarms.Count < DayPlan.MaxAlarms)
             {
                 var add = Pill("+ " + L.T("Будильник"), () =>
                 {
-                    var a = new Alarm { Time = new TimeSpan(7, 0, 0), Days = AlarmService.Weekdays };
+                    var a = new Alarm { Time = new TimeSpan(7, 0, 0), Days = AlarmService.Weekdays, Armed = DateTime.Now };
                     _settings.Alarms.Add(a); picked = a; Save(); Rebuild();
                 }, null, double.NaN, 28);
                 add.HorizontalAlignment = HorizontalAlignment.Center; add.Padding = new Thickness(12, 0, 12, 0); add.Margin = new Thickness(0, 2, 0, 0);
@@ -339,7 +341,7 @@ public partial class MainWindow
             editor.Children.Clear();
             if (picked == null || !_settings.Alarms.Contains(picked)) return;
             var p = picked;
-            Button Step(string text, TimeSpan d) => Pill(text, () => { p.Time = TimeSpan.FromMinutes(((p.Time + d).TotalMinutes % 1440 + 1440) % 1440); p.Enabled = true; p.LastRang = default; Save(); Rebuild(); }, null, 34, 24);
+            Button Step(string text, TimeSpan d) => Pill(text, () => { p.Time = TimeSpan.FromMinutes(((p.Time + d).TotalMinutes % 1440 + 1440) % 1440); p.Enabled = true; p.LastRang = default; AlarmService.Arm(p, DateTime.Now); Save(); Rebuild(); }, null, 34, 24);
             var steps = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children =
             {
                 Step("−1ч", TimeSpan.FromHours(-1)), Step("+1ч", TimeSpan.FromHours(1)),
@@ -358,7 +360,7 @@ public partial class MainWindow
                     Child = new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = on ? Solid(0x1C, 0x1C, 0x1E) : Brushes.White },
                 };
                 var m = mask;
-                chip.MouseLeftButtonUp += (_, e) => { if (_widgetsEditing) return; e.Handled = true; p.Days = m; p.Enabled = true; Save(); Rebuild(); };
+                chip.MouseLeftButtonUp += (_, e) => { if (_widgetsEditing) return; e.Handled = true; p.Days = m; p.Enabled = true; AlarmService.Arm(p, DateTime.Now); Save(); Rebuild(); };
                 dayChips.Children.Add(chip);
             }
             editor.Children.Add(steps); editor.Children.Add(dayChips);
@@ -376,7 +378,35 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ alarms ringing, pomodoro settings
 
-    /// <summary>Once a second (the island's slow tick): an alarm that is due rings in the island with a soft chime.</summary>
+    private DateTime _replaceAskedAt;
+    private TimerKind _replaceAskedFor;
+
+    /// <summary>
+    /// Another kind of timer is running or paused (a pomodoro, the stopwatch): the first press says so, a second one
+    /// within a few seconds replaces it. Pressing "Start" on the clock's timer tab used to end a pomodoro unasked.
+    /// </summary>
+    private bool MayReplaceTimer(TimerKind want)
+    {
+        if (!_timer.Active || _timer.Kind == want) return true;
+        var now = DateTime.Now;
+        if (_replaceAskedFor == want && now - _replaceAskedAt < TimeSpan.FromSeconds(5)) { _replaceAskedAt = default; return true; }
+        _replaceAskedAt = now;
+        _replaceAskedFor = want;
+        var running = _timer.Kind switch { TimerKind.Pomodoro => L.T("Помодоро"), TimerKind.Stopwatch => L.T("Секундомер"), _ => L.T("Таймер") };
+        ShowToast("\ue916", L.F("Идёт: {0} · {1}", running, _timer.Display), L.T("Нажмите ещё раз, чтобы заменить"), null, new SolidColorBrush(ClockOrange), ms: 4000);
+        return false;
+    }
+
+    // ------------------------------------------------------------------ the alarm ringing
+
+    private MediaPlayer? _alarmPlayer;
+    private System.Media.SoundPlayer? _alarmFallback;
+    private Views.SideToast? _alarmCard;
+    private Views.NotificationStack.Item? _alarmKept;
+    /// <summary>The alarms the card rings for now: two set for one time share the card, and "Snooze" is for both.</summary>
+    private readonly List<Alarm> _ringing = [];
+
+    /// <summary>Once a second (the island's slow tick): an alarm that is due rings.</summary>
     private void CheckAlarms()
     {
         if (Settings.ReadOnly || _settings.Alarms.Count == 0) return;
@@ -386,10 +416,102 @@ public partial class MainWindow
             if (!AlarmService.IsDue(a, now)) continue;
             AlarmService.Rang(a, now);
             _settings.Save();
-            PlayChime();
-            ShowToast("", L.T("Будильник"), a.Label.Length > 0 ? a.Label : a.Time.ToString(@"hh\:mm"), null, new SolidColorBrush(ClockOrange), ms: 15000, keep: true);
+            RingAlarm(a);
             Log.Write($"alarm rang: {a.Time:hh\\:mm}");
         }
+    }
+
+    /// <summary>
+    /// An alarm rings: a ringing that repeats for a minute (even with the island's sounds off: an alarm is asked for),
+    /// and a card of its own with "Snooze" and "Stop" below the island, or at the top of the screen while the island
+    /// is hidden (a notice in the island would wait unseen then).
+    /// </summary>
+    private void RingAlarm(Alarm a)
+    {
+        var orange = new SolidColorBrush(ClockOrange);
+        var title = L.T("Будильник") + " · " + a.Time.ToString(@"hh\:mm");
+        if (!_ringing.Contains(a)) _ringing.Add(a);
+        var labels = _ringing.Select(r => r.Label).Where(l => l.Length > 0).Distinct().ToList();
+        string? label = labels.Count > 0 ? string.Join(" · ", labels) : null;
+        if (_alarmKept != null) HomeMissed.Forget(_alarmKept);
+        _alarmKept = new("\ue823", orange, title, label, DateTime.Now, null);
+        HomeMissed.Add(_alarmKept);   // still there if nobody was at the PC
+        StartAlarmSound();
+
+        if (_alarmCard == null)
+        {
+            _alarmCard = new Views.SideToast { HideFromCapture = HideFromCapture };
+            _alarmCard.Gone += StopAlarmSound;   // the card goes (a button, a click, a minute passed): so does the sound
+            _alarmCard.Gone += _ringing.Clear;
+        }
+        var ringing = _ringing.ToList();
+        void Seen() { if (_alarmKept != null) HomeMissed.Forget(_alarmKept); _alarmKept = null; }
+        _alarmCard.Show(AlarmCardPlace(), "\ue823", orange, title, label ?? L.T("Нажмите, чтобы выключить"), Seen, 60000,
+            [(L.T("Отложить"), () =>
+            {
+                Seen();
+                foreach (var r in ringing) AlarmService.Snooze(r, DateTime.Now);
+                if (!Settings.ReadOnly) _settings.Save();
+                ShowToast("\ue823", L.F("Отложено до {0:HH:mm}", ringing[0].Snoozed!.Value), label, null, orange);
+            }), (L.T("Выключить"), Seen)],
+            under: true, sticky: true);
+        Character.Cheer();
+    }
+
+    /// <summary>Where the alarm's card goes: below the island, or at the top of its screen while the island is hidden.</summary>
+    private Rect AlarmCardPlace()
+    {
+        if (!_hidden && IsLoaded && PresentationSource.FromVisual(Island) != null)
+            return new Rect(Island.PointToScreen(new Point(0, 0)), Island.PointToScreen(new Point(Island.ActualWidth, Island.ActualHeight)));
+        var area = System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea;
+        return new Rect(area.Left + area.Width / 2.0, area.Top + 8, 0, 0);
+    }
+
+#if DEBUG
+    /// <summary>Tests: the alarm rings without a sound (the PC it is tested on).</summary>
+    private static bool TestMuteAlarm;
+    private bool _alarmTestRinging;
+    private bool _alarmRinging => _alarmPlayer != null || _alarmFallback != null || _alarmTestRinging;
+#endif
+
+    private void StartAlarmSound()
+    {
+        StopAlarmSound();
+#if DEBUG
+        if (TestMuteAlarm) { _alarmTestRinging = true; return; }
+#endif
+        var media = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media");
+        var wav = new[] { "Alarm01.wav", "Alarm02.wav", "Windows Notify Calendar.wav" }.Select(n => System.IO.Path.Combine(media, n)).FirstOrDefault(System.IO.File.Exists);
+        if (wav == null) { System.Media.SystemSounds.Exclamation.Play(); return; }
+        try
+        {
+            // its own player: the chime of a notice meanwhile doesn't cut it off (a SoundPlayer would)
+            var player = new MediaPlayer { Volume = 1 };
+            player.MediaEnded += (_, _) => { if (_alarmPlayer == player) { player.Position = TimeSpan.Zero; player.Play(); } };
+            player.MediaFailed += (_, e) =>
+            {
+                Log.Write("alarm: sound: " + e.ErrorException?.Message);
+                if (_alarmPlayer != player) return;
+                _alarmPlayer = null;
+                try { _alarmFallback = new System.Media.SoundPlayer(wav); _alarmFallback.PlayLooping(); } catch (Exception ex) { Log.Write("alarm: sound: " + ex.Message); }
+            };
+            _alarmPlayer = player;
+            player.Open(new Uri(wav));
+            player.Play();
+        }
+        catch (Exception ex) { Log.Write("alarm: sound: " + ex.GetType().Name + ": " + ex.Message); }
+    }
+
+    private void StopAlarmSound()
+    {
+        var p = _alarmPlayer;
+        _alarmPlayer = null;
+        try { p?.Stop(); p?.Close(); } catch { /* already gone */ }
+        try { _alarmFallback?.Stop(); _alarmFallback?.Dispose(); } catch { /* already gone */ }
+        _alarmFallback = null;
+#if DEBUG
+        _alarmTestRinging = false;
+#endif
     }
 
     private void ApplyPomodoroSettings()

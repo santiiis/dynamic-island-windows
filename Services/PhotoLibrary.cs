@@ -21,11 +21,15 @@ public static class PhotoLibrary
         var found = new List<string>();
         if (!Directory.Exists(folder)) return found;
         var opts = new EnumerationOptions { RecurseSubdirectories = subfolders, MaxRecursionDepth = 6, IgnoreInaccessible = true };
-        foreach (var f in Directory.EnumerateFiles(folder, "*", opts))
+        try
         {
-            if (IsPicture(f)) found.Add(f);
-            if (found.Count >= limit) break;
+            foreach (var f in Directory.EnumerateFiles(folder, "*", opts))
+            {
+                if (IsPicture(f)) found.Add(f);
+                if (found.Count >= limit) break;
+            }
         }
+        catch (Exception e) { Log.Write("photos: scan: " + e.GetType().Name + ": " + e.Message); }   // a network drive gone, a USB stick pulled
         found.Sort(StringComparer.OrdinalIgnoreCase);
         return found;
     }
@@ -116,6 +120,7 @@ public static class PhotoLibrary
             sx += (f.X + f.Width / 2) * a; sy += (f.Y + f.Height / 2) * a; sw += a;
         }
         // a face sits in the upper part of the subject: aim a little below it, so heads aren't cut at the chin
+        if (!(sw > 0) || imageW <= 0 || imageH <= 0) return new Point(0.5, 0.4);   // faces of no size: the usual aim
         return new Point(Math.Clamp(sx / sw / imageW, 0, 1), Math.Clamp(sy / sw / imageH + 0.06, 0, 1));
     }
 

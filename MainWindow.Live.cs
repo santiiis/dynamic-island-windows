@@ -64,6 +64,7 @@ public partial class MainWindow
         Safely("shell hook", InitShellHook);
         Safely("check page", InitSelfCheck);
         Safely("widgets", InitWidgets);
+        Safely("system settings", WatchSystemSettings);
         Safely("welcome", InitWelcome);
 
         Safely("timer page", InitTimerPage);
@@ -87,7 +88,7 @@ public partial class MainWindow
         WatchTyping();
         UpdateIdleDim();
         _timer.Tick();
-        UpdateEyesVisibility();
+        SyncMusicShown();
 
         string? icon = null, text = null;
         double ring = -1;
@@ -131,16 +132,21 @@ public partial class MainWindow
                 var mins = (int)Math.Ceiling((ev.Start - DateTime.Now).TotalMinutes);
                 lives.Add(("event", "\uE787", mins <= 0 ? L.F("Сейчас: {0}", Shorten(ev.Title, 26)) : L.F("{0} · через {1} мин", Shorten(ev.Title, 22), mins), -1, ringBrush));
             }
-            if (_lastMedia?.IsPlaying == true)
+            if (MusicOn)
             {
-                string? karaoke = _settings.Karaoke && _currentLyrics?.Synced == true && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // the whole line: the island grows to fit it
+                string? karaoke = _settings.Karaoke && !NoKaraokeHere && _currentLyrics?.Synced == true && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // the whole line: the island grows to fit it
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
             }
+            if (_sleep.Active) lives.Add(("sleep", "", SleepPillText(), SleepProgress(), _sleepBrush));
         }
+        if (_atelier && _atelierPart == "clock") lives.Clear();   // the Atelier shows the clock itself, not what covers it
         var pick = lives.FirstOrDefault(l => l.Id == _liveChoice);
         if (pick.Id == null) { pick = lives.FirstOrDefault(); if (_liveChoice != null && lives.All(l => l.Id != _liveChoice)) _liveChoice = null; }
         _liveIds = lives.Select(l => l.Id).ToList();
         if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush; }
+        // a second activity stands apart from the pill in a bubble of its own
+        var other = lives.Count >= 2 ? lives.First(l => l.Id != pick.Id) : default;
+        UpdateSplit(other.Id, other.Icon, other.Ring, other.Brush);
         UpdateLiveDots(pick.Id);
         UpdateDiscordPill();
 
@@ -149,9 +155,10 @@ public partial class MainWindow
         {
             LiveIcon.Text = icon;
             LiveRing.Stroke = ringBrush;
-            LiveRing.Data = ring > 0 ? RingGeometry(22, 2.5, ring) : null;
-            Eyes.Visibility = MiniArt.Visibility = Visibility.Collapsed;
+            // a job's percentage glides; a spinner (a download) or a call's light just steps
+            SetRing(LiveRing, _liveRingAt, 22, 2.5, ring, glide: pick.Id is "timer" or "progress" or "sleep" && pick.Id == _liveTextOf);
         }
+        UpdateEyesVisibility();
         // karaoke has its own view (light running over the words, lines springing in); anything else is plain text
         bool kara = pick.Id == "music" && text != null && _mode == Mode.Compact;
         if (kara != (Karaoke.Visibility == Visibility.Visible))
@@ -163,9 +170,23 @@ public partial class MainWindow
         if (kara) Karaoke.Tint = _albumColor;
         else if (text != null)
         {
-            CompactTime.Text = text;
-            CompactTime.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Fg");
+            // the same countdown's numbers changing turn over like a drum; measures (a game's frames, a speed, a
+            // percentage) change too often for one: they just change
+            bool same = pick.Id == _liveTextOf;
+            if (!same) ClearClockFx();
+            if (CompactTime.Text != text) SetRolling(CompactTime, text, roll: same && _mode == Mode.Compact && RollsDigits(pick.Id));
+            PaintClock();
         }
+        string? owner = text != null && !kara ? pick.Id : null;
+        if (owner == null && _liveTextOf != null)
+        {
+            // the activity's gone: the clock back in its line at once, not a tick later
+            _liveTextOf = null;
+            ClearClockFx();
+            CompactTime.Text = _pillClock;
+            PaintClock();
+        }
+        _liveTextOf = owner;
 
         // right side: privacy dots + unread badge
         MicDot.Visibility = _privacy.Mic.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -180,15 +201,19 @@ public partial class MainWindow
 
         if (_mode == Mode.Compact && !_hidden)
         {
-            double w = CompactWidth;
+            var want = PillSize(CompactWidth);
+            double len = Vertical ? want.Height : want.Width, now = Vertical ? _h.Target : _w.Target;
             // the digits of the game pill change all the time: it grows for them, but doesn't shrink for every one
-            if (w > _w.Target + 3 || w < _w.Target - (pick.Id == "game" ? 24 : 3)) MorphTo(new Size(w, CompactHeight));
+            double thick = Vertical ? want.Width : want.Height, nowThick = Vertical ? _w.Target : _h.Target;
+            if (len > now + 3 || len < now - (pick.Id == "game" ? 24 : 3) || Math.Abs(thick - nowThick) > 1) MorphTo(want);
         }
 
+        FitUprightText();
         if (_mode == Mode.Expanded && TabTimer.IsChecked == true) UpdateTimerPage();
     }
 
     private string? _liveChoice;            // the activity the user switched to with the wheel
+    private string? _liveTextOf;            // whose text the pill shows now (its digits roll while it stays the same)
     private List<string> _liveIds = [];
 
     /// <summary>Wheel over the folded pill: next activity (or the previous one).</summary>
@@ -206,7 +231,9 @@ public partial class MainWindow
     private void UpdateLiveDots(string? current)
     {
         LiveDots.Children.Clear();
-        LiveDots.Visibility = _liveIds.Count > 1 && _mode == Mode.Compact ? Visibility.Visible : Visibility.Collapsed;
+        // two: the second one is in its bubble beside the pill, nothing to count
+        bool apart = _split.Target > 0 && _liveIds.Count == 2;
+        LiveDots.Visibility = _liveIds.Count > 1 && !apart && _mode == Mode.Compact && !Vertical ? Visibility.Visible : Visibility.Collapsed;
         if (_liveIds.Count < 2) return;
         foreach (var id in _liveIds)
         {
@@ -237,7 +264,12 @@ public partial class MainWindow
 
     private async Task SlowTick()
     {
+        NewYearMinute();
+        if (_slowCount % 15 == 7) WatchMemory();
         CheckAlarms();
+        WatchDay();
+        WatchSleepTimer();
+        VizControl();   // the sound followed for the folded island's bars too, with no widget on the desktop
         UpdateWidgetPause();
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)
         _slowCount++;
@@ -299,6 +331,8 @@ public partial class MainWindow
         if (_liveDemo) _discordInCall = _discordSpeaking = _demoDiscord;
 
         CheckCalendar();
+        if (PillWants("net")) SampleNet();
+        if (_slowCount % 2 == 1) CheckOutfitRules();
 
         if (_slowCount % 2 == 0 && _settings.MirrorNotifications) await Measure("notifications", PollNotificationsAsync);
         if (_slowCount % 900 == 0) _ = _calendar.RefreshAsync();
@@ -312,10 +346,13 @@ public partial class MainWindow
         }
 
         bool systemVisible = _mode == Mode.Expanded && TabSystem.IsChecked == true;
-        if ((_gameMode || systemVisible) && !_statsBusy)
+        // the pill's own line shows the load or the temperatures: read them for it too (the sensors every few seconds)
+        bool pillTemps = PillWants("cputemp", "gputemp") && _slowCount % 4 == 0;
+        if ((_gameMode || systemVisible || pillTemps || PillWants("cpu", "gpu", "ram")) && !_statsBusy)
         {
             _statsBusy = true;
             await Task.Run(_stats.Sample);
+            if (systemVisible || pillTemps) _sensors = await Task.Run(HardwareSensors.Read);
             _statsBusy = false;
             if (systemVisible) await RefreshSystemAsync(full: false);
         }
@@ -326,16 +363,7 @@ public partial class MainWindow
         // read on the thread pool: Windows can take its time, the island must not wait for it
         bool all = _settings.MirrorAllApps;
         var messages = await Task.Run(() => _notifications.PollAsync(all));
-        foreach (var m in messages)
-        {
-            _unread++;
-            if (FocusMode.IsOn) continue; // quiet, only the counter grows
-            Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
-            var msg = m;
-            // the smart island holds messages while you type and shows them at the first pause
-            WhenNotTyping(() => ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
-                () => FocusApp(msg.App), badge, ms: 5000, keep: true));
-        }
+        foreach (var m in messages) ShowNotice(m);
     }
 
     private void ClearUnread() => _unread = 0;
@@ -364,30 +392,64 @@ public partial class MainWindow
     {
         var now = DateTime.Now;
         var upcoming = _calendar.Upcoming(1).Where(e => !e.AllDay).ToList();
-        _soonEvent = upcoming.FirstOrDefault(e => e.Start - now <= TimeSpan.FromMinutes(15) && e.Start - now > TimeSpan.FromMinutes(-5));
+        // a call stays in reach (its "join") while it goes on; any other event for 5 minutes after it began
+        _soonEvent = upcoming.FirstOrDefault(e => !e.IsReminder && e.Start - now <= TimeSpan.FromMinutes(15)
+            && (e.Link != null && e.End is { } end && end > e.Start ? end > now : e.Start - now > TimeSpan.FromMinutes(-5)));
 
         foreach (var e in upcoming)
         {
+            if (e.IsReminder) continue;   // reminders: below, from the list itself
             var key = e.Title + e.Start.Ticks;
             var left = e.Start - now;
             // an event with a call link: one click on the notice joins the call
             string? link = e.Link;
             Action open = link != null ? () => SafeShell.OpenUrl(link) : () => OpenTab(TabCalendar);
             string sub = link != null ? e.Title + " · " + L.T("нажмите, чтобы войти") : e.Title;
-            if (!e.IsReminder && left <= TimeSpan.FromMinutes(10) && left > TimeSpan.Zero && _eventNotified.Add(key + "10"))
+            if (left <= TimeSpan.FromMinutes(10) && left > TimeSpan.Zero && _eventNotified.Add(key + "10"))
                 ShowToast(link != null ? "\uE714" : "", L.F("Через {0} мин", (int)Math.Ceiling(left.TotalMinutes)), sub, open, ms: link != null ? 9000 : 6000, keep: true);
             if (left <= TimeSpan.Zero && left > TimeSpan.FromMinutes(-2) && _eventNotified.Add(key + "0"))
             {
                 PlayChime();
-                ShowToast(e.IsReminder ? "" : link != null ? "\uE714" : "", e.IsReminder ? L.T("Напоминание") : L.T("Начинается"), sub,
+                ShowToast(link != null ? "\uE714" : "", L.T("Начинается"), sub,
                     open, (Brush)FindResource("Warm"), ms: link != null ? 12000 : 8000, keep: true);
             }
         }
+
+        CheckReminders(now);
 
         // old reminders clean themselves up
         int before = _settings.Reminders.Count;
         _settings.Reminders.RemoveAll(r => r.When < now.AddHours(-12));
         if (_settings.Reminders.Count != before) _settings.Save();
+    }
+
+    /// <summary>
+    /// Each reminder rings once: on time, or as "missed" when its time passed while the PC slept or Atoll was closed
+    /// (it used to be lost after two minutes).
+    /// </summary>
+    private void CheckReminders(DateTime now)
+    {
+        if (!_settings.RemindersRingOnce)
+        {
+            // the first start of this version: those whose time has passed were rung by the one before
+            foreach (var r in _settings.Reminders) if (r.When <= now) r.Notified = true;
+            _settings.RemindersRingOnce = true;
+            _settings.Save();
+        }
+        var due = _settings.Reminders.Where(r => !r.Notified && r.When <= now).OrderBy(r => r.When).ToList();
+        if (due.Count == 0) return;
+        foreach (var r in due) r.Notified = true;
+        _settings.Save();
+        var warm = (Brush)FindResource("Warm");
+        void Open() => OpenTab(TabCalendar);
+        var late = due.Where(r => now - r.When > TimeSpan.FromMinutes(2)).ToList();
+        PlayChime();
+        foreach (var r in due.Except(late))
+            ShowToast("", L.T("Напоминание"), r.Title, Open, warm, ms: 8000, keep: true);
+        if (late.Count == 1)
+            ShowToast("", L.F("Пропущено напоминание · {0}", late[0].When.ToString(late[0].When.Date == now.Date ? "HH:mm" : L.T("dd.MM в HH:mm"))), late[0].Title, Open, warm, ms: 10000, keep: true);
+        else if (late.Count > 1)
+            ShowToast("", L.F("Пропущено напоминаний: {0}", late.Count), string.Join(" · ", late.Select(r => r.Title)), Open, warm, ms: 10000, keep: true);
     }
 
     private static void PlayChime()
@@ -396,7 +458,8 @@ public partial class MainWindow
         try
         {
             var wav = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Windows Notify Calendar.wav");
-            if (File.Exists(wav)) new System.Media.SoundPlayer(wav).Play();
+            if (File.Exists(wav) && QuietNight) PlayQuietly(wav, 0.35f);
+            else if (File.Exists(wav)) new System.Media.SoundPlayer(wav).Play();
             else System.Media.SystemSounds.Asterisk.Play();
         }
         catch (Exception ex) { Log.Write("calendar: sound: " + ex.GetType().Name + ": " + ex.Message); }
@@ -405,6 +468,18 @@ public partial class MainWindow
     // ================================================================ System tab
 
     private DateTime _batteryAt;
+    private HardwareSensors.Reading? _sensors;
+    private bool _gpuFanSeen;
+
+    /// <summary>"54° · 1 150 об/мин", "33° · вентилятор стоит", "33°", or nothing.</summary>
+    private static string SensorLine(double? temp, int? fan, bool fanSeen)
+    {
+        var parts = new List<string>();
+        if (temp is { } t) parts.Add($"{t:0}°");
+        if (fan is > 0 and { } rpm) parts.Add(L.F("{0} об/мин", rpm.ToString("N0", Loc.Culture)));
+        else if (fan == 0 && fanSeen) parts.Add(L.T("вентилятор стоит"));
+        return string.Join(" · ", parts);
+    }
 
     private async Task RefreshSystemAsync(bool full)
     {
@@ -423,6 +498,14 @@ public partial class MainWindow
             GpuText.Text = $"{s.Gpu:0}%";
             GpuBar.ScaleX = s.Gpu / 100;
             GpuCaption.Text = string.IsNullOrEmpty(s.GpuName) ? L.T("ВИДЕОКАРТА") : s.GpuName.ToUpperInvariant();
+            // temperatures and fans (made-up ones for screenshots): the card's from Windows, the processor's from a
+            // hardware monitor if one runs
+            var sensors = _demoMedia != null ? new HardwareSensors.Reading(48, 1150, 41, 980, true) : _sensors;
+            if (sensors?.GpuFan > 0) _gpuFanSeen = true;
+            CpuSensorText.Text = sensors == null ? "" : SensorLine(sensors.CpuTemp, sensors.CpuFan, true);
+            GpuSensorText.Text = sensors == null ? "" : SensorLine(sensors.GpuTemp, sensors.GpuFan, _gpuFanSeen || sensors.FromMonitorApp);
+            CpuSensorText.Visibility = CpuSensorText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GpuSensorText.Visibility = GpuSensorText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             RamText.Text = L.F("{0:0.0} / {1:0} ГБ", s.RamUsedGb, s.RamTotalGb);
             RamBar.ScaleX = s.Ram / 100;
         }

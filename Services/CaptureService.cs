@@ -169,25 +169,158 @@ BitmapSource bmp, out int w, out int h)
                      ?? WinOcr.OcrEngine.TryCreateFromLanguage(new global::Windows.Globalization.Language("en-US"));
         if (engine == null) throw new InvalidOperationException(L.T("В Windows не установлен язык для распознавания текста"));
 
-        // small crops are recognised much better when upscaled
-        BitmapSource input = bmp;
-        if (bmp.PixelHeight < 300)
-        {
-            double k = Math.Min(3, 300.0 / bmp.PixelHeight);
-            input = new TransformedBitmap(bmp, new ScaleTransform(k, k));
-        }
-        if (Math.Max(input.PixelWidth, input.PixelHeight) > WinOcr.OcrEngine.MaxImageDimension)
-        {
-            double k = (double)WinOcr.OcrEngine.MaxImageDimension / Math.Max(input.PixelWidth, input.PixelHeight);
-            input = new TransformedBitmap(input, new ScaleTransform(k, k));
-        }
+        var src = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
+        src.Freeze();
+        int sw = src.PixelWidth, sh = src.PixelHeight;
+        var px = new byte[sw * sh * 4];
+        src.CopyPixels(px, sw * 4, 0);
+        var edge = EdgeColor(px, sw, sh);
+        var whole = new Int32Rect(0, 0, sw, sh);
 
+        // Windows' OCR misses a line that touches the picture's edge: a margin of the picture's own background goes
+        // round it first. Small crops read better larger; very wide ones may come out too small then: both are
+        // tried, the one with more text wins.
+        double up = sh < 300 ? Math.Min(3, 300.0 / sh) : 1;
+        var best = new List<(double Top, double Bottom, string Text)>();
+        foreach (var k in up > 1.01 ? new[] { up, 1.0 } : [1.0])
+        {
+            var lines = await ReadLinesAsync(engine, src, edge, whole, k);
+            if (lines.Sum(l => Letters(l.Text)) > best.Sum(l => Letters(l.Text))) best = lines;
+        }
+        // a row of text Windows gave nothing for (it drops a "word" of a hundred letters, a long link; beta 1: the
+        // first of two lines was lost): read again in pieces, joined back
+        foreach (var (top, bottom) in InkRows(px, sw, sh, edge))
+            if (!best.Any(l => l.Top < bottom - 1 && l.Bottom > top + 1))
+            {
+                var text = await ReadInPiecesAsync(engine, src, px, sw, sh, edge, top, bottom);
+                if (text.Length > 0) best.Add((top, bottom, text));
+            }
+        return string.Join(Environment.NewLine, best.OrderBy(l => l.Top).Select(l => l.Text)).Trim();
+    }
+
+    private static int Letters(string s) => s.Count(char.IsLetterOrDigit);
+
+    /// <summary>The lines read in this part of the picture at scale k, with where they are (rows of the picture).</summary>
+    private static async Task<List<(double Top, double Bottom, string Text)>> ReadLinesAsync(WinOcr.OcrEngine engine, BitmapSource src, Color edge, Int32Rect part, double k)
+    {
+        var (input, pad, kk) = Padded(src, edge, part, k);
         var bgra = ToBgra(input, out int w, out int h);
         using var sb = new WinImaging.SoftwareBitmap(WinImaging.BitmapPixelFormat.Bgra8, w, h, WinImaging.BitmapAlphaMode.Premultiplied);
         sb.CopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(bgra));
-
         var result = await engine.RecognizeAsync(sb);
-        return string.Join(Environment.NewLine, result.Lines.Select(l => l.Text)).Trim();
+        var lines = new List<(double, double, string)>();
+        foreach (var line in result.Lines)
+        {
+            if (line.Words.Count == 0) continue;
+            double top = line.Words.Min(x => x.BoundingRect.Y), bottom = line.Words.Max(x => x.BoundingRect.Y + x.BoundingRect.Height);
+            lines.Add(((top - pad) / kk + part.Y, (bottom - pad) / kk + part.Y, line.Text));
+        }
+        return lines;
+    }
+
+    /// <summary>A row of text read in pieces of a couple of dozen letters, cut where there is a gap between letters.</summary>
+    private static async Task<string> ReadInPiecesAsync(WinOcr.OcrEngine engine, BitmapSource src, byte[] px, int sw, int sh, Color edge, int top, int bottom)
+    {
+        int y0 = Math.Max(0, top - 3), y1 = Math.Min(sh, bottom + 3), bh = Math.Max(1, y1 - y0);
+        var ink = new bool[sw];
+        for (int x = 0; x < sw; x++)
+            for (int y = y0; y < y1 && !ink[x]; y++) ink[x] = IsInk(px, sw, x, y, edge);
+        int first = Array.IndexOf(ink, true), last = Array.LastIndexOf(ink, true);
+        if (first < 0) return "";
+        int target = Math.Max(bh * 8, 100);   // about two dozen letters: a longer piece without a space can still be dropped
+        double k = Math.Clamp(48.0 / bh, 1, 3);
+        var text = new System.Text.StringBuilder();
+        for (int x = first; x <= last;)
+        {
+            int end = Math.Min(last + 1, x + target);
+            if (end <= last)
+            {
+                // the widest gap near the cut
+                int bestCut = end, bestGap = 0;
+                for (int c = Math.Max(x + target / 2, first); c < Math.Min(last, x + target + target / 3); c++)
+                {
+                    if (ink[c]) continue;
+                    int g = c; while (g < last && !ink[g]) g++;
+                    if (g - c > bestGap) { bestGap = g - c; bestCut = c + (g - c) / 2; }
+                    c = g;
+                }
+                end = bestCut;
+            }
+            var piece = await ReadLinesAsync(engine, src, edge, new Int32Rect(x, y0, Math.Max(1, end - x), bh), k);
+            string t = string.Join(" ", piece.Select(p => p.Text)).Trim();
+            if (t.Length > 0)
+            {
+                // a space only where the cut fell in a gap as wide as a space
+                int gap = 0; while (end + gap <= last && !ink[end + gap]) gap++;
+                int before = 0; while (end - 1 - before >= x && !ink[end - 1 - before]) before++;
+                text.Append(t);
+                if (end <= last) text.Append(gap + before > bh * 0.3 ? " " : "");
+            }
+            x = end;
+            while (x <= last && !ink[x]) x++;
+        }
+        return text.ToString().Trim();
+    }
+
+    /// <summary>The bands of rows that have text in them (pixels well apart from the background).</summary>
+    private static List<(int Top, int Bottom)> InkRows(byte[] px, int sw, int sh, Color edge)
+    {
+        var rows = new List<(int, int)>();
+        int need = Math.Max(1, sw / 400), start = -1, quiet = 0;
+        for (int y = 0; y <= sh; y++)
+        {
+            bool inked = false;
+            if (y < sh) { int c = 0; for (int x = 0; x < sw && c < need; x++) if (IsInk(px, sw, x, y, edge)) c++; inked = c >= need; }
+            if (inked) { if (start < 0) start = y; quiet = 0; }
+            else if (start >= 0 && (++quiet > 2 || y == sh))
+            {
+                int bottom = y - quiet + 1;
+                if (bottom - start >= 4) rows.Add((start, bottom));
+                start = -1; quiet = 0;
+            }
+        }
+        return rows;
+    }
+
+    private static bool IsInk(byte[] px, int sw, int x, int y, Color edge)
+    {
+        int i = (y * sw + x) * 4;
+        int d = Math.Abs(px[i] - edge.B) + Math.Abs(px[i + 1] - edge.G) + Math.Abs(px[i + 2] - edge.R);
+        return d > 150;
+    }
+
+    /// <summary>The colour round the picture's edge (its background, most likely).</summary>
+    private static Color EdgeColor(byte[] px, int sw, int sh)
+    {
+        long r = 0, g = 0, b = 0, n = 0;
+        void At(int x, int y) { int i = (y * sw + x) * 4; b += px[i]; g += px[i + 1]; r += px[i + 2]; n++; }
+        for (int x = 0; x < sw; x += Math.Max(1, sw / 200)) { At(x, 0); At(x, sh - 1); }
+        for (int y = 0; y < sh; y += Math.Max(1, sh / 200)) { At(0, y); At(sw - 1, y); }
+        return n == 0 ? Colors.White : Color.FromRgb((byte)(r / n), (byte)(g / n), (byte)(b / n));
+    }
+
+    /// <summary>
+    /// A part of the picture at scale k with a margin round it in the background colour (a sixth of its height,
+    /// 12 to 40 px), all within the size Windows' OCR takes. Returns the margin and the scale it really got.
+    /// </summary>
+    private static (BitmapSource Image, double Pad, double K) Padded(BitmapSource src, Color edge, Int32Rect part, double k)
+    {
+        BitmapSource piece = part.X == 0 && part.Y == 0 && part.Width == src.PixelWidth && part.Height == src.PixelHeight ? src : new CroppedBitmap(src, part);
+        int sw = part.Width, sh = part.Height;
+        double pad = Math.Clamp(sh * k / 6, 12, 40);
+        double fit = Math.Min(1, (WinOcr.OcrEngine.MaxImageDimension - 2 * pad) / Math.Max(sw * k, sh * k));
+        k *= fit;
+        int w = (int)Math.Ceiling(sw * k + 2 * pad), h = (int)Math.Ceiling(sh * k + 2 * pad);
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(edge), null, new Rect(0, 0, w, h));
+            dc.DrawImage(piece, new Rect(pad, pad, sw * k, sh * k));
+        }
+        var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(dv);
+        rtb.Freeze();
+        return (rtb, pad, k);
     }
 
     // ------------------------------------------------------------------- QR

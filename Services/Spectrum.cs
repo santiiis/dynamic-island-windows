@@ -37,7 +37,7 @@ public static class Spectrum
     public static float[] Hann(int n)
     {
         var w = new float[n];
-        for (int i = 0; i < n; i++) w[i] = (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (n - 1)));
+        for (int i = 0; i < n; i++) w[i] = n < 2 ? 1 : (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (n - 1)));
         return w;
     }
 
@@ -52,7 +52,7 @@ public static class Spectrum
         int maxBin = fftSize / 2 - 1;
         for (int i = 0; i <= bands; i++)
         {
-            double hz = minHz * Math.Pow(maxHz / minHz, (double)i / bands);
+            double hz = minHz * Math.Pow(maxHz / minHz, (double)i / Math.Max(1, bands));
             edges[i] = Math.Clamp((int)Math.Round(hz / binHz), 1, maxBin);
             if (i > 0 && edges[i] <= edges[i - 1]) edges[i] = Math.Min(maxBin, edges[i - 1] + 1);
         }

@@ -42,11 +42,15 @@
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut"/>
     <BackEase x:Key="Bounce" EasingMode="EaseOut" Amplitude="0.6"/>
 
+    <!-- the tiles' corners and rim: the Atelier changes them for every tile at once -->
+    <CornerRadius x:Key="TileRadius">22</CornerRadius>
+    <CornerRadius x:Key="WideTileRadius">20</CornerRadius>
+    <Thickness x:Key="TileBorder">1</Thickness>
     <Style x:Key="Tile" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource TileBg}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TileStroke}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="22"/>
+      <Setter Property="BorderThickness" Value="{DynamicResource TileBorder}"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource TileRadius}"/>
       <Setter Property="Padding" Value="14,12"/>
     </Style>
 
@@ -239,8 +243,8 @@
                 <ScaleTransform x:Name="S"/>
               </Grid.RenderTransform>
               <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}"
-                      BorderThickness="1" CornerRadius="22"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="22" Opacity="0"/>
+                      BorderThickness="{DynamicResource TileBorder}" CornerRadius="{DynamicResource TileRadius}"/>
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="{DynamicResource TileRadius}" Opacity="0"/>
               <StackPanel VerticalAlignment="Center">
                 <Border x:Name="Chip" Width="36" Height="36" CornerRadius="12" HorizontalAlignment="Center"
                         Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
@@ -340,9 +344,9 @@
                 </Border.BorderBrush>
               </Border>
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
-              <Border Background="Transparent" CornerRadius="16" Padding="10,7" MinWidth="34">
+              <Border x:Name="Pad" Background="Transparent" CornerRadius="16" Padding="10,7" MinWidth="34">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                  <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                  <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                              FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                   <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="7,0,0,0" Visibility="Collapsed"/>
                 </StackPanel>
@@ -760,6 +764,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
+            <Grid>
             <Border x:Name="Row" CornerRadius="10" Padding="9,0,12,0" Height="34" Background="Transparent">
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -773,9 +778,22 @@
                                   TextBlock.FontSize="14" Opacity="0.85"/>
                 <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
                 <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#99FFFFFF" FontSize="12"/>
+                <!-- an item with items of its own: an arrow, and its own small menu beside it -->
+                <TextBlock x:Name="Arrow" Grid.Column="2" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
+                           Margin="18,0,0,0" VerticalAlignment="Center" Opacity="0.7" Visibility="Collapsed"/>
               </Grid>
             </Border>
+            <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="6" VerticalOffset="-7" AllowsTransparency="True" Focusable="False"
+                   PopupAnimation="Fade" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+              <Border Padding="6" CornerRadius="16" MinWidth="190" Background="#F2202028" BorderBrush="#40FFFFFF" BorderThickness="1">
+                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" Grid.IsSharedSizeScope="True"/>
+              </Border>
+            </Popup>
+            </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="Role" Value="SubmenuHeader">
+                <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+              </Trigger>
               <Trigger Property="IsHighlighted" Value="True">
                 <Setter TargetName="Row" Property="Background" Value="#0A84FF"/>
                 <Setter TargetName="IconHost" Property="Opacity" Value="1"/>
@@ -1027,8 +1045,8 @@
           <ControlTemplate TargetType="Button">
             <Grid RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform x:Name="S"/></Grid.RenderTransform>
-              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="20"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="20" Opacity="0"/>
+              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="{DynamicResource TileBorder}" CornerRadius="{DynamicResource WideTileRadius}"/>
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="{DynamicResource WideTileRadius}" Opacity="0"/>
               <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
                 <Border Width="34" Height="34" CornerRadius="17" Background="{TemplateBinding Background}">
                   <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}"

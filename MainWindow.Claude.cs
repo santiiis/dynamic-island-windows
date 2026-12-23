@@ -85,14 +85,14 @@ public partial class MainWindow
         // the permission prompt itself is already on the island
         if (n.Kind == "permission_prompt" && _claudeCurrent != null) return;
 
-        bool codex = n.Agent == "Codex";
-        var title = n.Kind == "stop" ? (codex ? L.T("Codex закончил") : L.T("Claude Code закончил")) : string.IsNullOrWhiteSpace(n.Title) ? n.Agent : n.Title;
+        var title = n.Kind == "stop" ? n.Agent switch { "Codex" => L.T("Codex закончил"), "Antigravity" => L.T("Antigravity закончил"), _ => L.T("Claude Code закончил") }
+                  : string.IsNullOrWhiteSpace(n.Title) ? n.Agent : n.Title;
         var project = string.IsNullOrEmpty(n.Project) ? "" : n.Project + " · ";
         var preview = n.Message.Replace('\n', ' ').Trim();
 
         _claudeInfoText = n.Message;
-        ShowToast(codex ? "◎" : "✳", title, project + (preview.Length > 0 ? preview : L.T("готово")), () => ShowClaudeMessage(n),
-            codex ? CodexGreen : (System.Windows.Media.Brush)FindResource("ClaudeOrange"), ms: 6000, keep: true);
+        var (glyph, brush) = AgentLook(n.Agent);
+        ShowToast(glyph, title, project + (preview.Length > 0 ? preview : L.T("готово")), () => ShowClaudeMessage(n), brush, ms: 6000, keep: true);
     }
 
     private void ShowClaudeMessage(ClaudeBridge.Notice n)
@@ -101,7 +101,7 @@ public partial class MainWindow
         ShowAgent(n.Agent);
         ClaudeProject.Text = n.Project;
         ClaudeQueue.Text = "";
-        ClaudeTitle.Text = n.Kind == "stop" ? L.T("Последний ответ:") : n.Title;
+        ClaudeTitle.Text = n.Kind == "stop" ? (n.Agent == "Antigravity" ? L.T("Задача:") : L.T("Последний ответ:")) : n.Title;
         ClaudeDetails.Text = n.Message;
         ClaudeAskButtons.Visibility = Visibility.Collapsed;
         ClaudeInfoButtons.Visibility = Visibility.Visible;
@@ -111,13 +111,24 @@ public partial class MainWindow
     private static readonly System.Windows.Media.Brush CodexGreen =
         new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x10, 0xA3, 0x7F));
 
-    /// <summary>The panel shows who is asking: Claude Code (orange ✳) or Codex (green ◎).</summary>
+    private static readonly System.Windows.Media.Brush AntigravityBlue =
+        new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x42, 0x85, 0xF4));
+
+    /// <summary>An agent's mark and colour: Claude Code orange ✳, Codex green ◎, Antigravity blue ▲.</summary>
+    private (string Glyph, System.Windows.Media.Brush Brush) AgentLook(string agent) => agent switch
+    {
+        "Codex" => ("◎", CodexGreen),
+        "Antigravity" => ("▲", AntigravityBlue),
+        _ => ("✳", (System.Windows.Media.Brush)FindResource("ClaudeOrange")),
+    };
+
+    /// <summary>The panel shows who is asking or what finished.</summary>
     private void ShowAgent(string agent)
     {
-        bool codex = agent == "Codex";
-        ClaudeAgentName.Text = codex ? "Codex" : "Claude Code";
-        ClaudeAgentIcon.Text = codex ? "◎" : "✳";
-        if (codex) ClaudeAgentIcon.Foreground = CodexGreen;
+        ClaudeAgentName.Text = agent is "Codex" or "Antigravity" ? agent : "Claude Code";
+        var (glyph, brush) = AgentLook(agent);
+        ClaudeAgentIcon.Text = glyph;
+        if (agent is "Codex" or "Antigravity") ClaudeAgentIcon.Foreground = brush;
         else ClaudeAgentIcon.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "ClaudeOrange");
     }
 
@@ -135,9 +146,11 @@ public partial class MainWindow
     /// <summary>A real event from an agent's hook: "connected" means events arrive, not that a line is in a file.</summary>
     private void OnHookEvent(string agent)
     {
-        if (agent == "Codex") _settings.CodexLastEvent = DateTime.Now; else _settings.ClaudeLastEvent = DateTime.Now;
+        if (agent == "Codex") _settings.CodexLastEvent = DateTime.Now;
+        else if (agent == "Antigravity") _settings.AntigravityLastEvent = DateTime.Now;
+        else _settings.ClaudeLastEvent = DateTime.Now;
         _settings.SaveSoon();
-        if (TabSettings.IsChecked == true && !_hookCheckRunning) { RefreshClaudeHooksUi(); RefreshCodexHooksUi(); }
+        if (TabSettings.IsChecked == true && !_hookCheckRunning) { RefreshClaudeHooksUi(); RefreshCodexHooksUi(); RefreshAntigravityHooksUi(); }
     }
 
     private static string When(DateTime at) => at.Date == DateTime.Today ? at.ToString("HH:mm") : at.ToString("dd.MM HH:mm");
@@ -168,6 +181,36 @@ public partial class MainWindow
             : L.T("Запросы разрешений и «готово» от Codex CLI на острове. Добавит хуки в ~/.codex/hooks.json (резервная копия сохранится рядом).");
     }
 
+    private void RefreshAntigravityHooksUi()
+    {
+        bool installed = AntigravityHooks.IsInstalled;
+        AntigravityHooksButton.Content = installed ? L.T("Отключить") : L.T("Подключить");
+        AntigravityCheckButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        AntigravityHooksStatus.Text = installed
+            ? HookState(_settings.AntigravityLastEvent, L.T("Хук установлен, ждём первое событие — начните новый разговор с агентом в Antigravity."))
+            : L.T("«Готово» от агента Antigravity на острове: проект и задача, по клику — подробнее. Добавит хук в ~/.gemini/config/hooks.json (резервная копия сохранится рядом). Запросов разрешений Antigravity хукам не передаёт.");
+    }
+
+    private void AntigravityHooks_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (AntigravityHooks.IsInstalled) AntigravityHooks.Uninstall();
+            else { AntigravityHooks.Install(); _settings.AntigravityLastEvent = null; _settings.Save(); }
+        }
+        catch (Exception ex)
+        {
+            AntigravityHooksStatus.Text = L.T("Не получилось: ") + ex.Message;
+            return;
+        }
+        RefreshAntigravityHooksUi();
+        Remeasure();
+    }
+
+    private async void AntigravityCheck_Click(object sender, RoutedEventArgs e) =>
+        AntigravityHooksStatus.Text = await CheckHookAsync("Antigravity", AntigravityHooks.InstalledCommand(), gitBash: false,
+            """{"hookEventName":"Stop","atoll_check":"{0}"}""");
+
     private readonly Dictionary<string, TaskCompletionSource> _hookChecks = [];
     private bool _hookCheckRunning;
 
@@ -189,8 +232,8 @@ public partial class MainWindow
         if (!_bridge.IsRunning) return HookState(null, "");
         if (_hookCheckRunning) return L.T("Проверяю…");
         _hookCheckRunning = true;
-        ClaudeCheckButton.IsEnabled = CodexCheckButton.IsEnabled = false;
-        (agent == "Codex" ? CodexHooksStatus : ClaudeHooksStatus).Text = L.T("Проверяю…");
+        ClaudeCheckButton.IsEnabled = CodexCheckButton.IsEnabled = AntigravityCheckButton.IsEnabled = false;
+        (agent switch { "Codex" => CodexHooksStatus, "Antigravity" => AntigravityHooksStatus, _ => ClaudeHooksStatus }).Text = L.T("Проверяю…");
         var nonce = Guid.NewGuid().ToString("N");
         var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_hookChecks) _hookChecks[nonce] = arrived;
@@ -217,7 +260,7 @@ public partial class MainWindow
         {
             lock (_hookChecks) _hookChecks.Remove(nonce);
             _hookCheckRunning = false;
-            ClaudeCheckButton.IsEnabled = CodexCheckButton.IsEnabled = true;
+            ClaudeCheckButton.IsEnabled = CodexCheckButton.IsEnabled = AntigravityCheckButton.IsEnabled = true;
         }
     }
 

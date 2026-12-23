@@ -28,6 +28,9 @@ public sealed class PlaybackClock
     /// </summary>
     public TimeSpan? LastCorrection { get; private set; }
 
+    /// <summary>The track it runs for.</summary>
+    public string Key => _key;
+
     public TimeSpan At(long ticks) => _playing ? _base + TimeSpan.FromSeconds((ticks - _baseTicks) / _frequency) : _base;
 
     /// <summary>A report from the media controls: track (any id), position, whether it plays.</summary>

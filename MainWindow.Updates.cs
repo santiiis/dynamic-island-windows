@@ -16,7 +16,7 @@ public partial class MainWindow
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
 
     internal static bool IsToolRun => Environment.GetCommandLineArgs()
-        .Any(a => a is "--snapshot" or "--promo" or "--tiktok" or "--tiktok-screen" or "--review" or "--brand" or "--live-demo" or "--cover");
+        .Any(a => a is "--snapshot" or "--promo" or "--tiktok" or "--tiktok-screen" or "--tiktok2-screen" or "--review" or "--brand" or "--live-demo" or "--cover");
 
     private void InitUpdates()
     {
@@ -52,7 +52,7 @@ public partial class MainWindow
 
     private void RefreshUpdateUi()
     {
-        var current = Updater.Current.ToString(3);
+        var current = Updater.Display;
         if (_update == null)
         {
             UpdateStatus.Text = L.F("Установлена последняя версия · {0}", current);

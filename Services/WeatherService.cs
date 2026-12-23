@@ -199,7 +199,7 @@ public sealed class WeatherService
         {
             var t = DateTime.Parse(times[i].GetString()!, Inv);
             if (t <= now) continue;
-            hours.Add(new HourForecast(t, temps[i].GetDouble(), codes[i].GetInt32(), days[i].GetInt32() == 1));
+            hours.Add(new HourForecast(t, Num(hourly, "temperature_2m", i), (int)Num(hourly, "weather_code", i), Num(hourly, "is_day", i) == 1));
         }
 
         var hourly7 = new List<WeatherHour>();

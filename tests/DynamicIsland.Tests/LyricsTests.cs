@@ -357,3 +357,16 @@ public class KaraokeLightTests
         Assert.True(darkMax <= 80, $"unsung part reaches {darkMax} (a gradient restarted inside the line)");
     }
 }
+
+public class EmptyTimelineTests
+{
+    private static readonly TimeSpan S = TimeSpan.FromSeconds(1);
+
+    [Theory]
+    [InlineData(0, 0, 72, 240, true, true)]     // the song's length was known: an empty report changes nothing
+    [InlineData(0, 0, 72, 0, true, true)]       // playing, a place was known: not back to 0:00
+    [InlineData(0, 0, 0, 0, false, false)]      // nothing known: taken
+    [InlineData(5, 200, 72, 240, true, false)]  // a real report: taken
+    public void An_empty_timeline_never_wipes_what_is_known(int pos, int len, int knownPos, int knownLen, bool playing, bool ignored) =>
+        Assert.Equal(ignored, MediaService.IgnoreEmptyTimeline(pos * S, len * S, knownPos * S, knownLen * S, playing));
+}

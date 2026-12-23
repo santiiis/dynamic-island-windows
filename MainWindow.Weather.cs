@@ -33,12 +33,19 @@ public partial class MainWindow
     private bool _weatherLoaded;
     private int _weatherFailures;
 
+    private int _weatherAsk;
+
     private async Task RefreshWeatherAsync()
     {
         WeatherStatus.Text = L.T("Обновляю…");
+        // the city as it was asked for, and which request this is: a late answer for the city before (changed while it
+        // was on its way) is dropped, never shown or saved under the new city's name
+        var city = _settings.City.Trim();
+        int ask = ++_weatherAsk;
         try
         {
-            var place = await _weather.ResolveAsync(_settings.City);
+            var place = await _weather.ResolveAsync(city);
+            if (ask != _weatherAsk) return;
             if (place == null)
             {
                 WeatherStatus.Text = string.IsNullOrWhiteSpace(_settings.City) ? L.T("Впишите город и нажмите Enter") : L.T("Город не найден");
@@ -46,7 +53,8 @@ public partial class MainWindow
                 _weatherRefresh.Interval = TimeSpan.FromMinutes(15);
                 return;
             }
-            var fresh = await _weather.GetAsync(place) with { City = _settings.City.Trim(), FetchedAt = DateTime.Now };
+            var fresh = await _weather.GetAsync(place) with { City = city, FetchedAt = DateTime.Now };
+            if (ask != _weatherAsk) return;
             ApplyWeather(fresh);
             if (!Settings.ReadOnly) WeatherService.Save(fresh);
             WeatherStatus.Text = L.T("Обновлено в ") + DateTime.Now.ToString("HH:mm");
@@ -54,7 +62,7 @@ public partial class MainWindow
             _weatherFailures = 0;
             _weatherRefresh.Interval = TimeSpan.FromMinutes(15);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ask == _weatherAsk)
         {
             // Typical right after Windows starts: the island is up before the network is.
             // The city is still saved - just try again soon (5 s, 10 s, 20 s … up to a minute).
@@ -65,6 +73,7 @@ public partial class MainWindow
             WeatherStatus.Text = L.F("Нет связи, повторю через {0} с", (int)retry.TotalSeconds);
             if (!_weatherLoaded) HomeWDesc.Text = L.F("{0} · жду сеть…", _settings.City);
         }
+        catch (Exception ex) { Log.Write("weather: an older request (" + city + "): " + ex.GetType().Name); }   // the newer one tells
     }
 
     /// <summary>Tests: the weather on screen is made up; real updates (the user's city) must not replace it.</summary>
@@ -74,6 +83,7 @@ public partial class MainWindow
     {
         if (_weatherFrozen) return;
         _lastWeather = w;
+        UpdateFrost();
         string glyph = WeatherService.Glyph(w.Code, w.IsDay);
         string desc = WeatherService.Describe(w.Code);
         Brush iconBrush = glyph is "☀" or "⛅"
@@ -100,8 +110,8 @@ public partial class MainWindow
         PressureText.Text = Math.Round(w.PressureMm).ToString();
         DrawPressureArc(PressureArc, Math.Clamp((w.PressureMm - 720) / 70, 0.02, 1));
 
-        // sun on its arc
-        double t = (DateTime.Now - w.Sunrise).TotalMinutes / Math.Max(1, (w.Sunset - w.Sunrise).TotalMinutes);
+        // sun on its arc: by the city's own clock (sunrise and sunset are its times), not the PC's
+        double t = (w.PlaceNow - w.Sunrise).TotalMinutes / Math.Max(1, (w.Sunset - w.Sunrise).TotalMinutes);
         bool day = t is >= 0 and <= 1;
         t = Math.Clamp(t, 0, 1);
         double x = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * 60 + t * t * 116;

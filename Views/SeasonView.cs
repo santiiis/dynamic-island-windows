@@ -4,9 +4,10 @@ using System.Windows.Media;
 namespace DynamicIsland.Views;
 
 /// <summary>
-/// Animated season scenes inside the island (Settings › Appearance › Themes): spring flowers and falling
-/// petals, a summer beach with a wind-blown umbrella, a cosy winter window with snow and candle light, and
-/// autumn leaves. Everything is drawn in code, kept to the edges so the island's text stays readable, and
+/// Animated season scenes inside the island (Settings › Appearance › Themes): a sakura branch and tumbling
+/// petals in the morning light; a sunset over the sea with glittering waves and gulls; maple leaves falling
+/// through low golden light and gathering in the corners; a winter night with the northern lights, soft snow,
+/// slow crystals and drifts. Everything is drawn in code, kept to the edges so the island's text stays readable, and
 /// only a few dozen shapes a frame. <see cref="Step"/> moves it; with light graphics it is drawn once, still.
 /// </summary>
 public sealed class SeasonView : FrameworkElement
@@ -39,15 +40,11 @@ public sealed class SeasonView : FrameworkElement
     private readonly Random _rnd = new(7);
     private double _t;
 
-    // summer: the umbrella's state (planted, swaying, blown away, coming back)
-    private double _gustAt = 7, _umbFly = -1, _umbX, _umbY, _umbAngle;
 
     private void Reset()
     {
         _bits.Clear();
         _t = 0;
-        _gustAt = 6 + _rnd.NextDouble() * 4;
-        _umbFly = -1;
         int n = _kind switch { "winter" => 46, "spring" => 18, "autumn" => 16, _ => 0 };
         for (int i = 0; i < n; i++) _bits.Add(NewBit(true));
     }
@@ -67,17 +64,17 @@ public sealed class SeasonView : FrameworkElement
         switch (_kind)
         {
             case "winter":
-                b.Size = 0.8 + _rnd.NextDouble() * 1.9;          // near flakes are bigger and faster
+                b.Size = 0.7 + _rnd.NextDouble() * 2.1;          // near flakes are bigger and faster (the biggest are crystals)
                 b.Vy = 9 + b.Size * 9;
                 b.Vx = -3 - _rnd.NextDouble() * 4;
                 break;
             case "spring":
-                b.Size = 3 + _rnd.NextDouble() * 2.5;
+                b.Size = 2.6 + _rnd.NextDouble() * 2.2;
                 b.Vy = 11 + _rnd.NextDouble() * 9;
                 b.Vx = 8 + _rnd.NextDouble() * 10;
                 break;
             case "autumn":
-                b.Size = 4.5 + _rnd.NextDouble() * 3.5;
+                b.Size = 6.5 + _rnd.NextDouble() * 4;
                 b.Vy = 10 + _rnd.NextDouble() * 10;
                 b.Vx = -4 + _rnd.NextDouble() * 8;
                 break;
@@ -112,15 +109,6 @@ public sealed class SeasonView : FrameworkElement
             if (b.Y > h + 8 || b.X < -0.06 || b.X > 1.06) _bits[i] = NewBit(false);
         }
 
-        if (_kind == "summer" && !Compact)
-        {
-            if (_umbFly < 0 && _t > _gustAt) { _umbFly = 0; }
-            if (_umbFly >= 0)
-            {
-                _umbFly += dt;
-                if (_umbFly > 6.5) { _umbFly = -1; _gustAt = _t + 9 + _rnd.NextDouble() * 6; }
-            }
-        }
         InvalidateVisual();
     }
 
@@ -144,309 +132,304 @@ public sealed class SeasonView : FrameworkElement
         }
     }
 
-    // ---- spring: flowers peeking from the bottom edge, petals drifting down
+    // ---- shared: soft light
 
-    private static readonly SolidColorBrush[] PetalColors =
-        [B(0xE6, 0xFF, 0xB7, 0xD5), B(0xE6, 0xFF, 0xD6, 0xE7), B(0xDD, 0xFF, 0x8F, 0xBF), B(0xE6, 0xFF, 0xFF, 0xFF)];
-    private static readonly SolidColorBrush[] FlowerColors =
-        [B(0xFF, 0xFF, 0x7E, 0xB6), B(0xFF, 0xFF, 0xD1, 0x5C), B(0xFF, 0xB3, 0x9D, 0xFF), B(0xFF, 0xFF, 0xFF, 0xFF), B(0xFF, 0xFF, 0x9F, 0x6B)];
-    private static readonly Pen Stem = P(B(0xFF, 0x5F, 0xB8, 0x6A), 1.6);
-    private static readonly SolidColorBrush Leaf = B(0xFF, 0x4C, 0xA8, 0x5A);
-    private static readonly SolidColorBrush FlowerHeart = B(0xFF, 0xFF, 0xD8, 0x4D);
+    private static readonly Dictionary<(Color, byte), RadialGradientBrush> Glows = [];
 
-    private void DrawSpring(DrawingContext dc, double w, double h)
+    /// <summary>A soft round light of this colour, strongest in the middle, fading to nothing.</summary>
+    private static Brush Glow(Color c, byte alpha)
     {
-        // a soft green glow along the bottom: the meadow
-        var meadow = new LinearGradientBrush(Color.FromArgb(0, 0x40, 0xA0, 0x50), Color.FromArgb(0x55, 0x40, 0xA0, 0x50), 90);
-        dc.DrawRectangle(meadow, null, new Rect(0, h * (Compact ? 0.55 : 0.78), w, h * (Compact ? 0.45 : 0.22)));
+        if (Glows.TryGetValue((c, alpha), out var b)) return b;
+        b = new RadialGradientBrush([new GradientStop(Color.FromArgb(alpha, c.R, c.G, c.B), 0), new GradientStop(Color.FromArgb((byte)(alpha * 0.45), c.R, c.G, c.B), 0.45), new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1)]);
+        b.Freeze();
+        return Glows[(c, alpha)] = b;
+    }
 
-        if (!Compact)
+    private static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
+
+    // ---- spring: a sakura branch reaching in from the corner, petals tumbling down, morning light
+
+    private static readonly Brush[] PetalFills =
+    [
+        Gradient(C(0xFF, 0xF4, 0xF8), C(0xFF, 0xB7, 0xD0)), Gradient(C(0xFF, 0xFF, 0xFF), C(0xFF, 0xC9, 0xDC)), Gradient(C(0xFF, 0xE0, 0xEC), C(0xF4, 0x8F, 0xB6)),
+    ];
+    private static Brush Gradient(Color a, Color b) { var g = new LinearGradientBrush(a, b, 90); g.Freeze(); return g; }
+    private static readonly Pen Bark = P(B(0xFF, 0x5B, 0x3A, 0x34), 2.2), Twig = P(B(0xFF, 0x6E, 0x47, 0x3E), 1.2);
+    private static readonly SolidColorBrush Stamen = B(0xFF, 0xFF, 0xD3, 0x6E), StamenDark = B(0xFF, 0xE0, 0x6C, 0x8C);
+
+    /// <summary>A five-petal blossom.</summary>
+    private static void Blossom(DrawingContext dc, Point at, double r, double turn, Brush fill)
+    {
+        for (int i = 0; i < 5; i++)
         {
-            // flowers at both ends of the bottom edge (the middle is where the island's buttons are)
-            double[] xs = [0.035, 0.075, 0.115, 0.16, 0.84, 0.885, 0.925, 0.965];
-            for (int i = 0; i < xs.Length; i++)
-            {
-                double x = xs[i] * w, stem = 13 + (i * 7 % 5) * 3.2;
-                double sway = Math.Sin(_t * 1.6 + i * 1.3) * 2.2;
-                var top = new Point(x + sway, h - stem);
-                dc.DrawLine(Stem, new Point(x, h + 2), top);
-                // a leaf on the stem
-                var leaf = new EllipseGeometry(new Point(x + (i % 2 == 0 ? 3 : -3) + sway * 0.4, h - stem * 0.4), 3.2, 1.5);
-                dc.PushTransform(new RotateTransform(i % 2 == 0 ? -35 : 35, x, h - stem * 0.4));
-                dc.DrawGeometry(Leaf, null, leaf);
-                dc.Pop();
-                var c = FlowerColors[i % FlowerColors.Length];
-                double r = 3.2 + (i % 3) * 0.6;
-                for (int k = 0; k < 5; k++)
-                {
-                    double a = k * Math.PI * 2 / 5 + _t * 0.15 + i;
-                    dc.DrawEllipse(c, null, new Point(top.X + Math.Cos(a) * r, top.Y + Math.Sin(a) * r), r * 0.85, r * 0.85);
-                }
-                dc.DrawEllipse(FlowerHeart, null, top, r * 0.6, r * 0.6);
-            }
-        }
-        int limit = Compact ? 7 : _bits.Count;
-        for (int i = 0; i < limit && i < _bits.Count; i++)
-        {
-            var b = _bits[i];
-            double px = b.X * w;
-            dc.PushTransform(new RotateTransform(b.Angle, px, b.Y));
-            dc.DrawEllipse(PetalColors[(int)(b.Hue * PetalColors.Length) % PetalColors.Length], null, new Point(px, b.Y), b.Size, b.Size * 0.55);
+            double a = turn + i * 72;
+            dc.PushTransform(new RotateTransform(a, at.X, at.Y));
+            dc.DrawEllipse(fill, null, new Point(at.X, at.Y - r * 0.62), r * 0.5, r * 0.62);
             dc.Pop();
+        }
+        dc.DrawEllipse(StamenDark, null, at, r * 0.32, r * 0.32);
+        for (int i = 0; i < 5; i++)
+        {
+            double a = (turn + 36 + i * 72) * Math.PI / 180;
+            dc.DrawEllipse(Stamen, null, new Point(at.X + Math.Sin(a) * r * 0.42, at.Y - Math.Cos(a) * r * 0.42), r * 0.1, r * 0.1);
         }
     }
 
-    // ---- summer: the sea and the beach along the bottom, a sun, an umbrella the wind takes away
+    private void DrawSpring(DrawingContext dc, double w, double h)
+    {
+        // morning light: pink low on the left, fresh green low on the right
+        dc.DrawEllipse(Glow(C(0xFF, 0x9E, 0xC4), Compact ? (byte)0x30 : (byte)0x38), null, new Point(w * 0.12, h * 1.02), w * 0.45, h * (Compact ? 1.1 : 0.55));
+        dc.DrawEllipse(Glow(C(0x9E, 0xE6, 0xA8), 0x22), null, new Point(w * 0.9, h * 1.05), w * 0.4, h * (Compact ? 1 : 0.4));
+        // the branch from the top right corner, swaying a little (open only: folded, it would sit over the text)
+        double s = Math.Clamp(h / 380, 0.5, 0.8);
+        if (Compact) s = 0;
+        dc.PushOpacity(0.8);
+        dc.PushTransform(new RotateTransform(Math.Sin(_t * 0.7) * 1.6, w, 0));
+        dc.PushTransform(new TranslateTransform(w, 0));
+        dc.PushTransform(new ScaleTransform(s, s));
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            c.BeginFigure(new Point(6, -4), false, false);
+            c.BezierTo(new Point(-30, 8), new Point(-70, 4), new Point(-118, 22), true, true);
+            c.BeginFigure(new Point(-52, 8), false, false);
+            c.BezierTo(new Point(-62, 22), new Point(-70, 30), new Point(-84, 38), true, true);
+            c.BeginFigure(new Point(-96, 14), false, false);
+            c.BezierTo(new Point(-104, 4), new Point(-118, 0), new Point(-132, 2), true, true);
+        }
+        g.Freeze();
+        dc.DrawGeometry(null, Bark, g);
+        dc.DrawLine(Twig, new Point(-24, 4), new Point(-30, -6));
+        foreach (var (x, y, r, turn, k) in new[] { (-20.0, 8.0, 7.0, 10.0, 0), (-44, 2, 6, 40, 1), (-60, 14, 8, 70, 2), (-84, 38, 7, 15, 0), (-100, 18, 6.5, 55, 1), (-118, 22, 7.5, 25, 2), (-132, 2, 5.5, 5, 1), (-74, 26, 5, 80, 0) })
+            Blossom(dc, new Point(x, y), r, turn + Math.Sin(_t * 0.9 + x) * 4, PetalFills[k]);
+        dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
+        // petals tumbling down: each turns over as it falls
+        foreach (var b in _bits)
+        {
+            double flip = Math.Cos(b.Angle * Math.PI / 180);
+            dc.PushTransform(new TranslateTransform(b.X * w, b.Y));
+            dc.PushTransform(new RotateTransform(b.Phase * 50 + b.Angle * 0.3));
+            dc.PushTransform(new ScaleTransform(Math.Max(0.15, Math.Abs(flip)), 1));
+            dc.DrawEllipse(PetalFills[(int)(b.Hue * 3) % 3], null, new Point(0, 0), b.Size * 0.62, b.Size);
+            dc.Pop(); dc.Pop(); dc.Pop();
+        }
+    }
 
-    private static readonly SolidColorBrush Sand = B(0xFF, 0xE8, 0xC9, 0x8A);
-    private static readonly SolidColorBrush SandDark = B(0xFF, 0xD4, 0xAE, 0x6A);
-    private static readonly SolidColorBrush Foam = B(0xD0, 0xFF, 0xFF, 0xFF);
-    private static readonly SolidColorBrush UmbRed = B(0xFF, 0xFF, 0x4D, 0x4D);
-    private static readonly SolidColorBrush UmbWhite = B(0xFF, 0xFF, 0xF4, 0xE8);
-    private static readonly Pen Pole = P(B(0xFF, 0xF2, 0xE6, 0xD0), 1.4);
+    // ---- summer: a sunset over the sea, waves rolling in, the sun glittering on them
 
     private void DrawSummer(DrawingContext dc, double w, double h)
     {
-        double seaTop = Compact ? h - 7 : h - 26, sandTop = Compact ? h - 2.5 : h - 11;
-        // the sun, low over the water on the left
-        if (!Compact)
+        double sea = Compact ? h - 9 : h - Math.Clamp(h * 0.07, 14, 30);
+        var sun = new Point(w * 0.84, sea + (Compact ? 2 : 5));
+        // the evening sky: a warm glow round the sun, deeper colour above
+        dc.DrawEllipse(Glow(C(0xFF, 0x9A, 0x4D), Compact ? (byte)0x55 : (byte)0x3A), null, sun, w * 0.42, (h - sea) * 3.2 + h * 0.12);
+        dc.DrawEllipse(Glow(C(0xFF, 0x5E, 0x8A), 0x22), null, new Point(w * 0.35, sea), w * 0.5, h * 0.5);
+        double sr = Compact ? 6 : Math.Clamp(h * 0.035, 8, 14);
+        dc.DrawEllipse(Glow(C(0xFF, 0xE4, 0x9A), 0xFF), null, sun, sr * 2.2, sr * 2.2);
+        dc.DrawEllipse(new SolidColorBrush(C(0xFF, 0xF0, 0xC8)), null, sun, sr, sr);
+        // the sea: three bands of waves, the far ones lighter and slower
+        for (int layer = 0; layer < 3; layer++)
         {
-            var glow = new RadialGradientBrush(Color.FromArgb(0x70, 0xFF, 0xC8, 0x5A), Color.FromArgb(0, 0xFF, 0xC8, 0x5A));
-            dc.DrawEllipse(glow, null, new Point(w * 0.2, seaTop - 4), 46, 30);
-            dc.DrawEllipse(B(0xFF, 0xFF, 0xD2, 0x6B), null, new Point(w * 0.2, seaTop - 3), 9, 9);
-        }
-        // the sea: two layers of waves
-        for (int layer = 0; layer < 2; layer++)
-        {
-            double amp = Compact ? 1.2 : 2.2 - layer * 0.6, y0 = seaTop + layer * (Compact ? 2 : 6);
+            double y0 = sea + layer * (h - sea) * 0.28, amp = Compact ? 0.8 + layer * 0.4 : 1.6 + layer * 1.3, len = 60 + layer * 30, speed = 0.6 + layer * 0.35;
             var g = new StreamGeometry();
             using (var c = g.Open())
             {
                 c.BeginFigure(new Point(0, h + 2), true, true);
                 for (double x = 0; x <= w + 6; x += 6)
-                    c.LineTo(new Point(x, y0 + Math.Sin(x * 0.045 + _t * (1.6 + layer * 0.7) + layer * 2) * amp), true, true);
+                    c.LineTo(new Point(x, y0 + Math.Sin(x / len * 6.283 + _t * speed + layer * 1.7) * amp), true, true);
                 c.LineTo(new Point(w + 6, h + 2), true, true);
             }
             g.Freeze();
-            var sea = new LinearGradientBrush(layer == 0 ? Color.FromArgb(0xE0, 0x2E, 0xA8, 0xD8) : Color.FromArgb(0xF0, 0x16, 0x7F, 0xB8),
-                                              Color.FromArgb(0xF0, 0x0B, 0x4F, 0x86), 90);
-            dc.DrawGeometry(sea, null, g);
-            // foam on the crest
-            if (!Compact && layer == 1)
-                for (int k = 0; k < 7; k++)
-                {
-                    double fx = ((k * 0.17 + _t * 0.03) % 1.0) * w;
-                    dc.DrawEllipse(Foam, null, new Point(fx, y0 + Math.Sin(fx * 0.045 + _t * 2.3 + 2) * amp - 0.5), 5, 0.9);
-                }
+            var fill = new LinearGradientBrush(
+                Color.FromArgb((byte)(0x80 + layer * 0x28), (byte)(0x2E - layer * 0x08), (byte)(0x9C - layer * 0x18), (byte)(0xC8 - layer * 0x10)),
+                Color.FromArgb(0xF0, 0x0B, 0x3A, 0x5E), 90);
+            dc.DrawGeometry(fill, new Pen(new SolidColorBrush(Color.FromArgb((byte)(0x50 + layer * 0x20), 0xFF, 0xF2, 0xE0)), 0.9), g);
         }
-        // the beach: a sandy shore from the right
+        // the sun's road on the water: glints that twinkle
+        int glints = Compact ? 7 : 16;
+        for (int i = 0; i < glints; i++)
+        {
+            double tw = Math.Sin(_t * 2.4 + i * 1.9);
+            if (tw < 0.2) continue;
+            double x = sun.X + Math.Sin(i * 2.3) * (Compact ? 30 : 70) * (0.4 + (i % 4) * 0.2);
+            double y = sea + 3 + (i % 5) * (h - sea - 4) / 5;
+            double len = (Compact ? 2.2 : 3.6) * tw;
+            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb((byte)(0xC0 * tw), 0xFF, 0xF4, 0xD8)), null, new Rect(x - len, y - 0.45, len * 2, 0.9));
+        }
+        // two gulls far away, gliding slowly
         if (!Compact)
-        {
-            var shore = new StreamGeometry();
-            using (var c = shore.Open())
+            for (int i = 0; i < 2; i++)
             {
-                c.BeginFigure(new Point(w * 0.5, h + 2), true, true);
-                c.BezierTo(new Point(w * 0.62, sandTop + 2), new Point(w * 0.75, sandTop - 3), new Point(w + 2, sandTop - 4), true, true);
-                c.LineTo(new Point(w + 2, h + 2), true, true);
+                double x = (w * 0.15 + _t * (9 + i * 4) + i * 120) % (w + 60) - 30, y = sea * (0.35 + i * 0.12) + Math.Sin(_t * 0.8 + i) * 4, f = Math.Sin(_t * 3 + i) * 1.6;
+                var gull = new StreamGeometry();
+                using (var c = gull.Open())
+                {
+                    c.BeginFigure(new Point(x - 6, y - 1 - f), false, false);
+                    c.QuadraticBezierTo(new Point(x - 3, y - 3 - f), new Point(x, y), true, true);
+                    c.QuadraticBezierTo(new Point(x + 3, y - 3 - f), new Point(x + 6, y - 1 - f), true, true);
+                }
+                gull.Freeze();
+                dc.DrawGeometry(null, P(B(0x90, 0x3A, 0x2A, 0x3A), 1.1), gull);
             }
-            shore.Freeze();
-            dc.DrawGeometry(Sand, null, shore);
-            for (int k = 0; k < 9; k++) dc.DrawEllipse(SandDark, null, new Point(w * (0.66 + k * 0.035), h - 3 - (k % 3) * 2), 0.9, 0.9);
-            DrawUmbrella(dc, w, h, sandTop);
-        }
-        else
-        {
-            dc.DrawRectangle(Sand, null, new Rect(w * 0.7, sandTop, w * 0.3, h - sandTop + 1));
-        }
     }
 
-    private void DrawUmbrella(DrawingContext dc, double w, double h, double sandTop)
+    // ---- autumn: maple leaves tumbling down and gathering in the corners, warm low sunlight
+
+    private static readonly Color[,] LeafTones =
     {
-        double baseX = w * 0.86, baseY = sandTop + 2;
-        double sway = Math.Sin(_t * 1.7) * 4 + Math.Sin(_t * 3.1) * 1.5;   // the breeze
-        double x = baseX, y = baseY, angle = sway, alpha = 1;
-        if (_umbFly >= 0)
-        {
-            double f = _umbFly;
-            if (f < 0.8) angle = sway - 22 * (f / 0.8) + Math.Sin(f * 30) * 3;            // the gust leans it over
-            else if (f < 3.8)
-            {
-                // lifted and carried off to the left, tumbling
-                double p = (f - 0.8) / 3.0;
-                x = baseX - p * (w * 0.95);
-                y = baseY - Math.Sin(p * Math.PI) * 26 - p * 6;
-                angle = -22 - p * 340;
-                alpha = p > 0.8 ? (1 - p) / 0.2 : 1;
-            }
-            else if (f < 4.6) alpha = 0;                                                  // gone…
-            else
-            {
-                // …and a new one drops in and wobbles into the sand
-                double p = Math.Min(1, (f - 4.6) / 0.7);
-                y = baseY - (1 - p) * 40;
-                angle = Math.Sin(p * 12) * (1 - p) * 18;
-                alpha = p * 1.5;
-            }
-        }
-        _umbX = x; _umbY = y; _umbAngle = angle;
-        if (alpha <= 0.01) return;
-        dc.PushOpacity(Math.Min(1, alpha));
-        dc.PushTransform(new RotateTransform(angle, x, y));
-        double poleH = 30, r = 15;
-        dc.DrawLine(Pole, new Point(x, y), new Point(x, y - poleH));
-        // the canopy: a dome of red and white segments
-        var cx = x; var cy = y - poleH + 1;
-        for (int k = 0; k < 4; k++)
-        {
-            double a0 = Math.PI + k * Math.PI / 4, a1 = Math.PI + (k + 1) * Math.PI / 4;
-            var seg = new StreamGeometry();
-            using (var c = seg.Open())
-            {
-                c.BeginFigure(new Point(cx, cy), true, true);
-                c.LineTo(new Point(cx + Math.Cos(a0) * r, cy + Math.Sin(a0) * r * 0.75), true, true);
-                c.ArcTo(new Point(cx + Math.Cos(a1) * r, cy + Math.Sin(a1) * r * 0.75), new Size(r, r * 0.75), 0, false, SweepDirection.Clockwise, true, true);
-            }
-            seg.Freeze();
-            dc.DrawGeometry(k % 2 == 0 ? UmbRed : UmbWhite, null, seg);
-        }
-        dc.DrawEllipse(UmbRed, null, new Point(cx, cy - r * 0.75), 1.4, 1.4);
-        dc.Pop();
-        dc.Pop();
-    }
+        { C(0xFF, 0x6A, 0x2C), C(0xC8, 0x2A, 0x1E) }, { C(0xFF, 0xB3, 0x3C), C(0xE0, 0x6A, 0x1A) },
+        { C(0xFF, 0xD7, 0x5E), C(0xD9, 0x96, 0x24) }, { C(0xE8, 0x4A, 0x3A), C(0x9C, 0x1E, 0x24) },
+    };
+    private static readonly Brush[] LeafFills = Enumerable.Range(0, 4).Select(i => Gradient(LeafTones[i, 0], LeafTones[i, 1])).ToArray();
+    private static readonly Pen LeafVein = P(B(0x60, 0x5A, 0x1E, 0x08), 0.5);
+    private static Geometry? _maple, _mapleVeins;
 
-    // ---- autumn: coloured leaves falling and settling, a warm glow, a cup of tea
-
-    private static readonly SolidColorBrush[] LeafColors =
-        [B(0xF0, 0xFF, 0x8A, 0x3D), B(0xF0, 0xE8, 0x45, 0x2C), B(0xF0, 0xFF, 0xC1, 0x3B), B(0xF0, 0xB8, 0x6B, 0x2E), B(0xF0, 0xD9, 0x5D, 0x1E)];
-    private static readonly Pen LeafVein = P(B(0x70, 0x5A, 0x2A, 0x10), 0.6);
-    private static readonly SolidColorBrush Cup = B(0xFF, 0xF4, 0xE9, 0xDA);
-    private static readonly SolidColorBrush Tea = B(0xFF, 0x9A, 0x4E, 0x1C);
-    private static readonly Pen CupHandle = P(Cup, 1.4);
-    private static readonly Pen Steam = P(B(0x80, 0xFF, 0xFF, 0xFF), 1.1);
-    private static Geometry? _leaf;
-
-    private static Geometry LeafShape()
+    /// <summary>A maple leaf on a unit circle: five pointed lobes with small teeth, and its veins.</summary>
+    private static (Geometry Leaf, Geometry Veins) Maple()
     {
-        if (_leaf != null) return _leaf;
+        if (_maple != null) return (_maple, _mapleVeins!);
         var g = new StreamGeometry();
         using (var c = g.Open())
         {
-            c.BeginFigure(new Point(-1, 0), true, true);
-            c.BezierTo(new Point(-0.4, -0.75), new Point(0.5, -0.6), new Point(1, 0), true, true);
-            c.BezierTo(new Point(0.5, 0.6), new Point(-0.4, 0.75), new Point(-1, 0), true, true);
+            bool first = true;
+            for (int i = 0; i <= 360; i += 3)
+            {
+                double a = (i - 90) * Math.PI / 180;
+                double lobe = Math.Pow(Math.Abs(Math.Cos(2.5 * (i * Math.PI / 180))), 0.6);       // five lobes
+                double teeth = 0.06 * Math.Abs(Math.Sin(i * Math.PI / 180 * 25));                 // a saw edge
+                double r = (i is > 150 and < 210 ? 0.35 : 0.42 + 0.58 * lobe) - teeth;            // a notch at the stem
+                var p = new Point(Math.Cos(a) * r, Math.Sin(a) * r);
+                if (first) { c.BeginFigure(p, true, true); first = false; } else c.LineTo(p, true, true);
+            }
         }
         g.Freeze();
-        return _leaf = g;
+        var v = new StreamGeometry();
+        using (var c = v.Open())
+        {
+            foreach (double deg in new[] { -90.0, -18, 54, 126, 198 })
+            {
+                double a = deg * Math.PI / 180;
+                c.BeginFigure(new Point(0, 0.05), false, false);
+                c.LineTo(new Point(Math.Cos(a) * 0.85, Math.Sin(a) * 0.85 * (deg == -90 ? 1 : 0.95)), true, false);
+            }
+            c.BeginFigure(new Point(0, 0.05), false, false);
+            c.LineTo(new Point(0.02, 0.55), true, false);   // the stem
+        }
+        v.Freeze();
+        _maple = g; _mapleVeins = v;
+        return (g, v);
     }
 
-    private void DrawLeaf(DrawingContext dc, double x, double y, double size, double angle, double hue)
+    private static void MapleLeaf(DrawingContext dc, double x, double y, double size, double angle, double flip, int tone)
     {
+        var (leaf, veins) = Maple();
         dc.PushTransform(new TranslateTransform(x, y));
         dc.PushTransform(new RotateTransform(angle));
-        dc.PushTransform(new ScaleTransform(size, size * (0.75 + 0.25 * Math.Abs(Math.Cos(angle * 0.05)))));   // tumbling: seen from the side now and then
-        dc.DrawGeometry(LeafColors[(int)(hue * LeafColors.Length) % LeafColors.Length], null, LeafShape());
-        dc.Pop();
-        dc.DrawLine(LeafVein, new Point(-size * 0.8 * Math.Cos(0), 0), new Point(size * 0.8, 0));
-        dc.Pop();
-        dc.Pop();
+        dc.PushTransform(new ScaleTransform(size * Math.Max(0.18, Math.Abs(flip)), size));
+        dc.DrawGeometry(LeafFills[tone % 4], null, leaf);
+        dc.DrawGeometry(null, new Pen(LeafVein.Brush, LeafVein.Thickness / size), veins);
+        dc.Pop(); dc.Pop(); dc.Pop();
     }
 
     private void DrawAutumn(DrawingContext dc, double w, double h)
     {
-        // cosy: warm light rising from the bottom
-        var warm = new RadialGradientBrush(Color.FromArgb(0x55, 0xFF, 0x8A, 0x3D), Color.FromArgb(0, 0xFF, 0x8A, 0x3D))
-        { Center = new Point(0.5, 1.1), GradientOrigin = new Point(0.5, 1.1), RadiusX = 0.7, RadiusY = Compact ? 1.2 : 0.55 };
-        dc.DrawRectangle(warm, null, new Rect(0, 0, w, h));
+        // low golden sunlight from the upper left, with a couple of soft rays
+        dc.DrawEllipse(Glow(C(0xFF, 0xB8, 0x4D), 0x40), null, new Point(w * 0.05, -h * 0.1), w * 0.55, h * (Compact ? 2.4 : 0.9));
         if (!Compact)
-        {
-            // a cup of tea in the corner, steaming
-            double cx = w - 26, cy = h - 6;
-            dc.DrawRoundedRectangle(Cup, null, new Rect(cx - 7, cy - 10, 14, 10), 2.5, 2.5);
-            dc.DrawRectangle(Tea, null, new Rect(cx - 5.5, cy - 9, 11, 2));
-            dc.DrawEllipse(null, CupHandle, new Point(cx + 8, cy - 5.5), 2.6, 3);
-            for (int k = 0; k < 2; k++)
+            foreach (var (a, wid) in new[] { (28.0, 0.10), (40.0, 0.07), (52.0, 0.05) })
             {
-                var s = new StreamGeometry();
-                double ph = _t * 1.4 + k * 1.7, sx = cx - 2 + k * 4;
-                using (var c = s.Open())
+                double r = Math.Sqrt(w * w + h * h);
+                var ray = new StreamGeometry();
+                using (var c = ray.Open())
                 {
-                    c.BeginFigure(new Point(sx, cy - 12), false, false);
-                    for (int j = 1; j <= 6; j++) c.LineTo(new Point(sx + Math.Sin(ph + j * 0.9) * 1.8, cy - 12 - j * 2.2), true, true);
+                    c.BeginFigure(new Point(0, 0), true, true);
+                    c.LineTo(new Point(Math.Cos((a - wid * 30) * Math.PI / 180) * r, Math.Sin((a - wid * 30) * Math.PI / 180) * r), true, true);
+                    c.LineTo(new Point(Math.Cos((a + wid * 30) * Math.PI / 180) * r, Math.Sin((a + wid * 30) * Math.PI / 180) * r), true, true);
                 }
-                s.Freeze();
-                dc.PushOpacity(0.5 + 0.3 * Math.Sin(ph));
-                dc.DrawGeometry(null, Steam, s);
+                ray.Freeze();
+                dc.PushOpacity(0.05 + 0.03 * Math.Sin(_t * 0.4 + a));
+                dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(0xFF, 0xFF, 0xD9, 0x8A), Color.FromArgb(0, 0xFF, 0xD9, 0x8A), 35), null, ray);
                 dc.Pop();
             }
-        }
-        int limit = Compact ? 6 : _bits.Count;
-        for (int i = 0; i < limit && i < _bits.Count; i++)
+        // leaves gathered in the bottom corners
+        if (!Compact)
         {
-            var b = _bits[i];
-            DrawLeaf(dc, b.X * w, b.Y, Compact ? b.Size * 0.7 : b.Size, b.Angle, b.Hue);
+            var pile = new Random(11);
+            foreach (var cornerX in new[] { 0.0, w })
+                for (int i = 0; i < 9; i++)
+                {
+                    double x = cornerX + (cornerX == 0 ? 1 : -1) * (4 + pile.NextDouble() * 46 - i * 1.5), y = h - 2 - pile.NextDouble() * (12 - i);
+                    MapleLeaf(dc, x, y, 6 + pile.NextDouble() * 3, pile.NextDouble() * 360, 0.4 + pile.NextDouble() * 0.6, pile.Next(4));
+                }
         }
+        foreach (var b in _bits)
+            MapleLeaf(dc, b.X * w, b.Y, b.Size, b.Angle, b.Resting ? 0.8 : Math.Cos(b.Angle * Math.PI / 90 + b.Phase), (int)(b.Hue * 4));
     }
 
-    // ---- winter: a frosty window at night, snow outside, a candle's warm light on the glass
+    // ---- winter: a still night, soft snow and a few crystals, the northern lights, snowdrifts catching the light
 
-    private static readonly Pen WindowFrame = P(B(0x55, 0xA0, 0x74, 0x48), 4);
-    private static readonly SolidColorBrush Flake = B(0xF0, 0xFF, 0xFF, 0xFF);
-    private static readonly SolidColorBrush Drift = B(0xF5, 0xF4, 0xF8, 0xFF);
-    private static readonly SolidColorBrush Wax = B(0xFF, 0xFF, 0xF1, 0xDC);
-    private static readonly SolidColorBrush FlameOuter = B(0xFF, 0xFF, 0xA8, 0x3A);
-    private static readonly SolidColorBrush FlameInner = B(0xFF, 0xFF, 0xF2, 0xB8);
+    private static readonly Brush SnowSoft = Glow(C(0xFF, 0xFF, 0xFF), 0xF0);
+    private static readonly Pen CrystalPen = P(B(0xD8, 0xF4, 0xFA, 0xFF), 0.7);
+    private static readonly Brush DriftFill = Gradient(C(0xFF, 0xFF, 0xFF), C(0xC6, 0xD8, 0xF2));
 
     private void DrawWinter(DrawingContext dc, double w, double h)
     {
-        // the candle's light flickers on the glass
-        double flicker = 0.8 + 0.12 * Math.Sin(_t * 9.1) + 0.08 * Math.Sin(_t * 23.7 + 1);
-        var light = new RadialGradientBrush(Color.FromArgb((byte)(0x80 * flicker), 0xFF, 0xA8, 0x4A), Color.FromArgb(0, 0xFF, 0xA8, 0x4A))
-        { Center = new Point(0.08, 1.05), GradientOrigin = new Point(0.08, 1.05), RadiusX = Compact ? 0.35 : 0.45, RadiusY = Compact ? 1.6 : 0.9 };
-        dc.DrawRectangle(light, null, new Rect(0, 0, w, h));
-
-        // frost creeping in from the corners
-        foreach (var (fx, fy) in new[] { (0.0, 0.0), (1.0, 0.0), (1.0, 1.0) })
-        {
-            var frost = new RadialGradientBrush(Color.FromArgb(0x3A, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
-            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.15 : 0.22, RadiusY = Compact ? 0.9 : 0.4 };
-            dc.DrawRectangle(frost, null, new Rect(0, 0, w, h));
-        }
-
-        // snow outside
-        int limit = Compact ? 16 : _bits.Count;
-        for (int i = 0; i < limit && i < _bits.Count; i++)
-        {
-            var b = _bits[i];
-            dc.DrawEllipse(Flake, null, new Point(b.X * w, b.Y), b.Size * (Compact ? 0.8 : 1), b.Size * (Compact ? 0.8 : 1));
-        }
-
+        // the northern lights: two slow ribbons near the top
         if (!Compact)
-        {
-            // the window frame: warm wood along the edge (no cross — it would run through the text)
-            dc.DrawRoundedRectangle(null, WindowFrame, new Rect(2.5, 2.5, w - 5, h - 5), 26, 26);
-            // snow piled on the sill
-            var drift = new StreamGeometry();
-            using (var c = drift.Open())
+            for (int r = 0; r < 2; r++)
             {
-                c.BeginFigure(new Point(0, h + 1), true, true);
-                for (double x = 0; x <= w + 8; x += 8) c.LineTo(new Point(x, h - 4.5 - Math.Sin(x * 0.07) * 1.6 - Math.Sin(x * 0.023 + 1) * 1.4), true, true);
-                c.LineTo(new Point(w + 8, h + 1), true, true);
+                var g = new StreamGeometry();
+                using (var c = g.Open())
+                {
+                    double top(double x) => h * (0.08 + r * 0.07) + Math.Sin(x / w * 5 + _t * (0.25 + r * 0.1) + r) * h * 0.05;
+                    c.BeginFigure(new Point(0, top(0)), true, true);
+                    for (double x = 8; x <= w; x += 8) c.LineTo(new Point(x, top(x)), true, true);
+                    for (double x = w; x >= 0; x -= 8) c.LineTo(new Point(x, top(x) + h * 0.16 + Math.Sin(x / w * 7 - _t * 0.3) * h * 0.03), true, true);
+                }
+                g.Freeze();
+                var fill = new LinearGradientBrush(Color.FromArgb(0x28, (byte)(r == 0 ? 0x5C : 0x8A), 0xFF, (byte)(r == 0 ? 0xB8 : 0xE6)), Color.FromArgb(0, 0x5C, 0xC8, 0xFF), 90);
+                dc.DrawGeometry(fill, null, g);
             }
-            drift.Freeze();
-            dc.DrawGeometry(Drift, null, drift);
-            // the candle on the sill
-            double cx = 30, cy = h - 4;
-            dc.DrawRoundedRectangle(Wax, null, new Rect(cx - 4.5, cy - 17, 9, 17), 2, 2);
-            double fl = Math.Sin(_t * 11) * 0.9;
-            var halo = new RadialGradientBrush(Color.FromArgb((byte)(0x90 * flicker), 0xFF, 0xC0, 0x60), Color.FromArgb(0, 0xFF, 0xC0, 0x60));
-            dc.DrawEllipse(halo, null, new Point(cx, cy - 22), 14, 16);
-            dc.DrawEllipse(FlameOuter, null, new Point(cx + fl * 0.4, cy - 22), 3, 5.4 + fl * 0.5);
-            dc.DrawEllipse(FlameInner, null, new Point(cx + fl * 0.3, cy - 21), 1.4, 2.8);
-        }
-        else
+        dc.DrawEllipse(Glow(C(0x8F, 0xC2, 0xFF), 0x26), null, new Point(w * 0.5, h * 1.05), w * 0.6, h * (Compact ? 1.2 : 0.5));
+        // stars that twinkle
+        var stars = new Random(5);
+        int n = Compact ? 6 : 18;
+        for (int i = 0; i < n; i++)
         {
-            var flameY = h - 6;
-            dc.DrawEllipse(FlameOuter, null, new Point(12, flameY), 1.6, 2.8 + Math.Sin(_t * 11) * 0.3);
+            double x = stars.NextDouble() * w, y = stars.NextDouble() * h * (Compact ? 0.4 : 0.35), tw = 0.5 + 0.5 * Math.Sin(_t * (1 + stars.NextDouble()) + i);
+            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0x30 + 0x90 * tw), 0xFF, 0xFF, 0xFF)), null, new Point(x, y), 0.6, 0.6);
+        }
+        // snowdrifts along the bottom, with a cold shine
+        double bank = Compact ? 3.2 : Math.Clamp(h * 0.07, 10, 26);
+        var drift = new StreamGeometry();
+        using (var c = drift.Open())
+        {
+            c.BeginFigure(new Point(0, h + 1), true, true);
+            for (double x = 0; x <= w + 6; x += 6)
+                c.LineTo(new Point(x, h - bank * (0.55 + 0.25 * Math.Sin(x / w * 9.4 + 1) + 0.2 * Math.Sin(x / w * 23))), true, true);
+            c.LineTo(new Point(w + 6, h + 1), true, true);
+        }
+        drift.Freeze();
+        dc.DrawGeometry(DriftFill, new Pen(new SolidColorBrush(Color.FromArgb(0x90, 0xFF, 0xFF, 0xFF)), 0.8), drift);
+        // the snow: soft flakes, and now and then a crystal turning slowly
+        foreach (var b in _bits)
+        {
+            var p = new Point(b.X * w, b.Y);
+            if (b.Size > 2.3)
+            {
+                double r = b.Size * 1.7;
+                dc.PushTransform(new RotateTransform(b.Angle, p.X, p.Y));
+                for (int i = 0; i < 3; i++)
+                {
+                    double a = i * Math.PI / 3;
+                    Vector d = new(Math.Cos(a) * r, Math.Sin(a) * r), n2 = new(-d.Y * 0.28, d.X * 0.28);
+                    dc.DrawLine(CrystalPen, p - d, p + d);
+                    dc.DrawLine(CrystalPen, p + d * 0.55, p + d * 0.75 + n2); dc.DrawLine(CrystalPen, p + d * 0.55, p + d * 0.75 - n2);
+                    dc.DrawLine(CrystalPen, p - d * 0.55, p - d * 0.75 + n2); dc.DrawLine(CrystalPen, p - d * 0.55, p - d * 0.75 - n2);
+                }
+                dc.Pop();
+            }
+            else dc.DrawEllipse(SnowSoft, null, p, b.Size * 1.5, b.Size * 1.5);
         }
     }
 

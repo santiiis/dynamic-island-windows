@@ -95,20 +95,24 @@ public static class GpuSensor
 
     private static bool _unsupported;
 
-    public static double? Temperature()
+    public static double? Temperature() => Read().Temp;
+
+    /// <summary>The hottest card's temperature and the fastest fan (rpm; 0 = stopped or not told), each null when nothing tells it.</summary>
+    public static (double? Temp, int? Fan) Read()
     {
-        if (_unsupported) return null;
+        if (_unsupported) return (null, null);
         try
         {
             var e = new ENUMADAPTERS2();
-            if (D3DKMTEnumAdapters2(ref e) != 0 || e.NumAdapters == 0) { _unsupported = true; return null; }
+            if (D3DKMTEnumAdapters2(ref e) != 0 || e.NumAdapters == 0) { _unsupported = true; return (null, null); }
             int size = Marshal.SizeOf<ADAPTERINFO>();
             var buf = Marshal.AllocHGlobal(size * (int)e.NumAdapters);
             try
             {
                 e.pAdapters = buf;
-                if (D3DKMTEnumAdapters2(ref e) != 0) return null;
+                if (D3DKMTEnumAdapters2(ref e) != 0) return (null, null);
                 double? hottest = null;
+                int? fan = null;
                 for (int i = 0; i < e.NumAdapters; i++)
                 {
                     var a = Marshal.PtrToStructure<ADAPTERINFO>(buf + i * size);
@@ -122,7 +126,11 @@ public static class GpuSensor
                         {
                             perf = Marshal.PtrToStructure<PERFDATA>(p);
                             double t = perf.Temperature / 10.0;
-                            if (t is > 5 and < 150) hottest = Math.Max(hottest ?? 0, t);
+                            if (t is > 5 and < 150)
+                            {
+                                hottest = Math.Max(hottest ?? 0, t);
+                                if (perf.FanRPM < 20000) fan = Math.Max(fan ?? 0, (int)perf.FanRPM);
+                            }
                         }
                     }
                     finally
@@ -132,11 +140,11 @@ public static class GpuSensor
                         D3DKMTCloseAdapter(ref c);
                     }
                 }
-                return hottest;
+                return (hottest, fan);
             }
             finally { Marshal.FreeHGlobal(buf); }
         }
-        catch (Exception ex) { _unsupported = true; Log.Write("gpu temperature: " + ex.Message); return null; }
+        catch (Exception ex) { _unsupported = true; Log.Write("gpu temperature: " + ex.Message); return (null, null); }
     }
 }
 

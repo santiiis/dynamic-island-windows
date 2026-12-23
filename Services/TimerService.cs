@@ -52,17 +52,19 @@ public sealed class TimerService
     {
         if (Running) return;
         Running = true;
-        if (Kind == TimerKind.Stopwatch) _startedAt = DateTime.Now;
-        else _endsAt = DateTime.Now + (_remainingWhenPaused ?? _duration);
+        if (Kind == TimerKind.Stopwatch) _startedAt = Clock;
+        else _endsAt = Clock + (_remainingWhenPaused ?? _duration);
         _remainingWhenPaused = null;
     }
 
     public void Pause()
     {
         if (!Running) return;
+        // what is left is read while it still runs: stopped, Remaining is the time it was paused at (or all of it)
+        var left = Remaining;
         Running = false;
-        if (Kind == TimerKind.Stopwatch) _accumulated += DateTime.Now - _startedAt;
-        else _remainingWhenPaused = Remaining;
+        if (Kind == TimerKind.Stopwatch) _accumulated += Clock - _startedAt;
+        else _remainingWhenPaused = left;
     }
 
     public void Reset()
@@ -74,9 +76,9 @@ public sealed class TimerService
     }
 
     public TimeSpan Remaining =>
-        Running ? Max0(_endsAt - DateTime.Now) : _remainingWhenPaused ?? _duration;
+        Running ? Max0(_endsAt - Clock) : _remainingWhenPaused ?? _duration;
 
-    public TimeSpan Elapsed => _accumulated + (Running ? DateTime.Now - _startedAt : TimeSpan.Zero);
+    public TimeSpan Elapsed => _accumulated + (Running ? Clock - _startedAt : TimeSpan.Zero);
 
     /// <summary>0..1 for the ring.</summary>
     public double Progress => Kind == TimerKind.Stopwatch
@@ -89,7 +91,8 @@ public sealed class TimerService
         {
             var t = Kind == TimerKind.Stopwatch ? Elapsed : Remaining;
             if (Kind != TimerKind.Stopwatch) t = TimeSpan.FromSeconds(Math.Ceiling(t.TotalSeconds));
-            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
+            // all the hours, not those of the day: 25 h is 25:01:01, not 1:01:01
+            return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : t.ToString(@"mm\:ss");
         }
     }
 
@@ -108,7 +111,7 @@ public sealed class TimerService
         if (Kind == TimerKind.Timer)
         {
             Running = false;
-            Finished?.Invoke(L.T("Таймер закончился"), L.F("{0} мин прошло", (int)_duration.TotalMinutes));
+            Finished?.Invoke(L.T("Таймер закончился"), Spent(_duration));
             return;
         }
 
@@ -129,7 +132,21 @@ public sealed class TimerService
             _duration = Work;
             Finished?.Invoke(L.T("За работу"), L.F("Помодоро {0}/4 · {1} мин", PomodoroRound, (int)Work.TotalMinutes));
         }
-        _endsAt = DateTime.Now + _duration;
+        _endsAt = Clock + _duration;
+    }
+
+    /// <summary>
+    /// The clock timers count by: UTC, so moving the clocks for summer time (or to another zone) doesn't add or take
+    /// an hour; it still runs on while the PC sleeps, as a timer should.
+    /// </summary>
+    private static DateTime Clock => DateTime.UtcNow;
+
+    /// <summary>"5 мин прошло", "30 с прошло", "1 мин 30 с прошло".</summary>
+    public static string Spent(TimeSpan d)
+    {
+        int secs = (int)Math.Round(d.TotalSeconds);
+        if (secs < 60) return L.F("{0} с прошло", secs);
+        return secs % 60 == 0 ? L.F("{0} мин прошло", secs / 60) : L.F("{0} мин {1} с прошло", secs / 60, secs % 60);
     }
 
     private static TimeSpan Max0(TimeSpan t) => t < TimeSpan.Zero ? TimeSpan.Zero : t;

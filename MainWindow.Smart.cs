@@ -135,17 +135,32 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ battery
 
-    private bool _batterySaver;
+    private bool _batterySaver, _onBattery, _energySaver;
 
-    /// <summary>Every 30 s: on battery with 20 % or less, light graphics turn on by themselves (and off when charging).</summary>
+    /// <summary>
+    /// Every 30 s and when Windows says the power changed: on battery the glass steps down a level (no bending of the
+    /// picture under it); with Windows' energy saver on, or (smart island) 20 % or less left, light graphics.
+    /// </summary>
     private void WatchBattery()
     {
-        bool saver = false;
-        if (Smart && ControlCenter.Battery() is { } b) saver = !b.Charging && b.Percent <= 20;
-        if (saver == _batterySaver) return;
-        _batterySaver = saver;
-        Log.Write("battery saver " + (saver ? "on: light graphics" : "off"));
-        ApplyGlass(); UpdateAuraVisibility(); ApplyScene();
-        if (saver) ShowToast("", L.T("Мало заряда — облегчённая графика"), L.T("Эффекты вернутся, когда подключите зарядку"));
+        var b = ControlCenter.Battery();
+        bool onBattery = b is { Charging: false }, energy = EnergySaverOn();
+        bool low = Smart && b is { Charging: false, Percent: <= 20 };
+#if DEBUG
+        if (_testPower is { } tp) (onBattery, energy, low) = tp;
+#endif
+        if (onBattery == _onBattery && energy == _energySaver && low == _batterySaver) return;
+        bool wasLow = _batterySaver;
+        (_onBattery, _energySaver, _batterySaver) = (onBattery, energy, low);
+        Log.Write($"power: {(onBattery ? "on battery" : "plugged in")}{(energy ? ", energy saver on" : "")}{(low ? ", 20 % or less" : "")}: " +
+                  (Lite ? "light graphics" : LiquidGlassWanted && !LiquidGlass ? "glass without the lens" : "full graphics"));
+        ApplyGlass(); UpdateAuraVisibility(); ApplyScene(); Remeasure();
+        if (low && !wasLow) ShowToast("", L.T("Мало заряда — облегчённая графика"), L.T("Эффекты вернутся, когда подключите зарядку"));
+    }
+
+    private static bool EnergySaverOn()
+    {
+        try { return global::Windows.System.Power.PowerManager.EnergySaverStatus == global::Windows.System.Power.EnergySaverStatus.On; }
+        catch (Exception e) { Log.Write("energy saver: " + e.GetType().Name + ": " + e.Message); return false; }
     }
 }

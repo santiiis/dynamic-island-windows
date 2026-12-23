@@ -870,3 +870,342 @@ Alt+Space занят другой программой — работает Ctrl
 Своё место для каждой программы	Its own place for each program	Своє місце для кожної програми	Su propio lugar para cada programa	Eigener Platz für jedes Programm	Um lugar próprio para cada programa	为每个程序记住位置
 Передвиньте остров, пока программа впереди, — он запомнит это место и будет сам уезжать туда, когда она впереди. «Выровнять по центру» в меню острова возвращает этой программе обычное место.	Move the island while a program is in front and it remembers that place, floating there by itself whenever that program is in front. "Align to center" in the island's menu gives that program back the usual place.	Пересуньте острів, поки програма попереду, — він запам'ятає це місце й сам їхатиме туди, коли вона попереду. «Вирівняти по центру» в меню острова повертає цій програмі звичайне місце.	Mueve la isla mientras un programa está delante y recordará ese sitio: irá allí sola cada vez que ese programa esté delante. «Centrar» en el menú de la isla le devuelve a ese programa el lugar habitual.	Verschieb die Insel, während ein Programm vorne ist – sie merkt sich den Platz und gleitet von selbst dorthin, sobald das Programm vorne ist. „Zentrieren“ im Inselmenü gibt diesem Programm den üblichen Platz zurück.	Mova a ilha enquanto um programa está na frente e ela lembra esse lugar, indo para lá sozinha sempre que ele estiver na frente. «Centralizar» no menu da ilha devolve a esse programa o lugar habitual.	在某个程序位于前台时移动岛屿，它会记住这个位置，之后该程序在前台时会自动移过去。岛屿菜单中的“居中对齐”会让该程序恢复默认位置。
 Яндекс Музыка	Yandex Music	Яндекс Музика	Yandex Music	Yandex Music	Yandex Music	Yandex 音乐
+Сбоку	On a side	Збоку	En un lado	Seitlich	Na lateral	侧边
+Стоит вдоль левого или правого края	Stands along the left or right edge	Стоїть уздовж лівого або правого краю	Se coloca a lo largo del borde izquierdo o derecho	Steht am linken oder rechten Rand	Fica ao longo da borda esquerda ou direita	沿屏幕左侧或右侧边缘竖立
+У панели задач	On the taskbar	На панелі завдань	En la barra de tareas	An der Taskleiste	Na barra de tarefas	贴在任务栏上
+Стоит прямо в панели задач, в свободном месте	Sits right in the taskbar, in its free space	Стоїть просто в панелі завдань, у вільному місці	Se coloca dentro de la barra de tareas, en su espacio libre	Sitzt direkt in der Taskleiste, im freien Bereich	Fica dentro da barra de tarefas, no espaço livre	直接放在任务栏的空白处
+Положение	Position	Положення	Posición	Position	Posição	位置
+Сверху у края	At the top edge	Зверху біля краю	En el borde superior	Am oberen Rand	Na borda superior	顶部边缘
+Слева	On the left	Ліворуч	A la izquierda	Links	À esquerda	左侧
+На панели задач	On the taskbar	На панелі завдань	En la barra de tareas	Auf der Taskleiste	Na barra de tarefas	任务栏上
+Праздник	Festive	Свято	Fiesta	Festlich	Festa	节日
+Новогоднее настроение уже можно включить	The New Year mood can be switched on already	Новорічний настрій уже можна ввімкнути	Ya puedes activar el ambiente de Año Nuevo	Die Neujahrsstimmung lässt sich schon einschalten	O clima de Ano Novo já pode ser ativado	现在就可以开启新年氛围
+Нажмите — гирлянда, снег и шапки появятся сейчас	Click: the garland, snow and hats appear now	Натисніть — гірлянда, сніг і шапки з'являться зараз	Haz clic: la guirnalda, la nieve y los gorros aparecen ya	Klick: Lichterkette, Schnee und Mützen erscheinen sofort	Clique: a guirlanda, a neve e os gorros aparecem agora	点击后立即出现彩灯、雪花和圣诞帽
+С Новым {0} годом!	Happy New Year {0}!	З Новим {0} роком!	¡Feliz año nuevo {0}!	Frohes neues Jahr {0}!	Feliz Ano Novo de {0}!	{0} 新年快乐！
+Пусть он будет добрым	May it be a kind one	Нехай він буде добрим	Que sea un año bueno	Möge es ein gutes werden	Que seja um ano bom	愿新的一年美好
+Показать салют	Show the fireworks	Показати салют	Ver los fuegos artificiales	Feuerwerk zeigen	Mostrar os fogos	放烟花
+Послушать	Listen	Послухати	Escuchar	Anhören	Ouvir	试听
+Включить уже сейчас	Switch on now	Увімкнути вже зараз	Activar ya	Jetzt einschalten	Ativar agora	立即开启
+До праздников; 15 января выключится само	Until the holidays are over; it switches off by itself on 15 January	До свят; 15 січня вимкнеться саме	Hasta que acaben las fiestas; se apaga solo el 15 de enero	Bis nach den Feiertagen; am 15. Januar schaltet es sich selbst aus	Até o fim das festas; desliga sozinho em 15 de janeiro	持续到节后，1月15日自动关闭
+НОВЫЙ ГОД	NEW YEAR	НОВИЙ РІК	AÑO NUEVO	NEUJAHR	ANO NOVO	新年
+Настроение	Mood	Настрій	Ambiente	Stimmung	Clima	氛围
+Само с 1 декабря по 14 января	By itself from 1 December to 14 January	Саме з 1 грудня до 14 січня	Solo del 1 de diciembre al 14 de enero	Von selbst vom 1. Dezember bis 14. Januar	Sozinho de 1 de dezembro a 14 de janeiro	12月1日至1月14日自动开启
+Гирлянда	Garland	Гірлянда	Guirnalda	Lichterkette	Guirlanda	彩灯
+Огоньки	Fairy lights	Вогники	Lucecitas	Lichter	Luzinhas	小灯
+Мишура	Tinsel	Мішура	Espumillón	Lametta	Ouropel	金穗
+Цветные лампы	Coloured bulbs	Кольорові лампи	Bombillas de colores	Bunte Birnen	Lâmpadas coloridas	彩色灯泡
+Звёзды	Stars	Зірки	Estrellas	Sterne	Estrelas	星星
+Снег на острове (встряхните — осыплется)	Snow on the island (shake it to brush it off)	Сніг на острові (струсніть — осиплеться)	Nieve en la isla (sacúdela para quitarla)	Schnee auf der Insel (schütteln, und er fällt ab)	Neve na ilha (sacuda para tirar)	岛上积雪（拖动摇晃即可抖落）
+Снегопад по всему экрану (снег падает и на остров)	Snowfall over the whole screen (it lands on the island too)	Снігопад на весь екран (сніг падає і на острів)	Nevada en toda la pantalla (también cae sobre la isla)	Schneefall über den ganzen Bildschirm (er landet auch auf der Insel)	Neve na tela toda (também cai sobre a ilha)	全屏飘雪（雪也会落在岛上）
+Иней по краям, когда на улице мороз	Frost on the edges when it is freezing outside	Іній по краях, коли надворі мороз	Escarcha en los bordes cuando hiela fuera	Raureif an den Rändern, wenn es draußen friert	Geada nas bordas quando lá fora congela	室外结冰时边缘结霜
+Шапки Деда Мороза на персонажах	Santa hats on the characters	Шапки Діда Мороза на персонажах	Gorros de Papá Noel en los personajes	Weihnachtsmützen für die Figuren	Gorros de Papai Noel nos personagens	角色戴上圣诞帽
+Салют в полночь 1 января	Fireworks at midnight on 1 January	Салют опівночі 1 січня	Fuegos artificiales a medianoche del 1 de enero	Feuerwerk um Mitternacht am 1. Januar	Fogos à meia-noite de 1 de janeiro	1月1日零点放烟花
+Бубенцы, когда остров открывается (в декабре)	Sleigh bells when the island opens (in December)	Бубонці, коли острів відкривається (у грудні)	Cascabeles al abrir la isla (en diciembre)	Schlittenglocken beim Öffnen der Insel (im Dezember)	Sininhos quando a ilha abre (em dezembro)	岛屿打开时响起雪橇铃（12月）
+Ёлка	Tree	Ялинка	Árbol	Tannenbaum	Árvore	圣诞树
+Каждый день декабря — подарок, а ёлка наряжается	A gift every day of December, and the tree gets dressed	Щодня в грудні — подарунок, а ялинка вбирається	Un regalo cada día de diciembre, y el árbol se adorna	Jeden Dezembertag ein Geschenk, und der Baum wird geschmückt	Um presente por dia em dezembro, e a árvore se enfeita	12月每天一份礼物，圣诞树越来越漂亮
+Ёлка ждёт декабря	The tree waits for December	Ялинка чекає на грудень	El árbol espera a diciembre	Der Baum wartet auf Dezember	A árvore espera dezembro	圣诞树在等待12月
+Первый подарок через {0} дн.	First gift in {0} days	Перший подарунок через {0} дн.	Primer regalo en {0} días	Erstes Geschenk in {0} Tagen	Primeiro presente em {0} dias	{0} 天后有第一份礼物
+С Новым годом!	Happy New Year!	З Новим роком!	¡Feliz año nuevo!	Frohes neues Jahr!	Feliz Ano Novo!	新年快乐！
+Игрушек на ёлке: {0}	Ornaments on the tree: {0}	Іграшок на ялинці: {0}	Adornos en el árbol: {0}	Schmuck am Baum: {0}	Enfeites na árvore: {0}	树上的装饰：{0}
+Подарок на {0}	Gift for {0}	Подарунок на {0}	Regalo del {0}	Geschenk für den {0}	Presente de {0}	{0} 的礼物
+Ждут подарков: {0}. Нажмите на подарок под ёлкой	{0} gifts waiting. Click a gift under the tree	Чекають подарунків: {0}. Натисніть на подарунок під ялинкою	{0} regalos esperan. Haz clic en un regalo bajo el árbol	{0} Geschenke warten. Klick auf ein Geschenk unter dem Baum	{0} presentes esperando. Clique num presente sob a árvore	有 {0} 份礼物在等你，点击树下的礼物
+Нажмите на подарок под ёлкой	Click the gift under the tree	Натисніть на подарунок під ялинкою	Haz clic en el regalo bajo el árbol	Klick auf das Geschenk unter dem Baum	Clique no presente sob a árvore	点击树下的礼物
+Открыто подарков: {0} из 31	Gifts opened: {0} of 31	Відкрито подарунків: {0} з 31	Regalos abiertos: {0} de 31	Geöffnete Geschenke: {0} von 31	Presentes abertos: {0} de 31	已打开礼物：{0} / 31
+Ёлка наряжена. С наступающим!	The tree is dressed. Happy holidays!	Ялинка вбрана. З прийдешнім!	El árbol está listo. ¡Felices fiestas!	Der Baum ist geschmückt. Frohe Feiertage!	A árvore está pronta. Boas festas!	圣诞树装扮好了，节日快乐！
+Следующий — завтра	The next one tomorrow	Наступний — завтра	El siguiente, mañana	Das nächste morgen	O próximo amanhã	下一份明天打开
+Дед Мороз	Father Frost	Дід Мороз	Abuelo Escarcha	Väterchen Frost	Vovô Gelo	严寒老人
+Олень	Reindeer	Олень	Reno	Rentier	Rena	驯鹿
+Эльф	Elf	Ельф	Elfo	Elf	Elfo	小精灵
+Снегопад на рабочем столе	Snowfall on the desktop	Снігопад на робочому столі	Nevada en el escritorio	Schneefall auf dem Desktop	Neve na área de trabalho	桌面飘雪
+Снег оседает на острове (встряхните — осыплется)	Snow settles on the island (shake it off)	Сніг осідає на острові (струсніть — осиплеться)	La nieve se posa en la isla (sacúdela y cae)	Schnee bleibt auf der Insel liegen (schütteln, dann fällt er ab)	A neve se acumula na ilha (sacuda e ela cai)	雪会落在岛上（晃一晃就会掉落）
+Перетащите сюда приложения, ярлыки или папки	Drag apps, shortcuts or folders here	Перетягніть сюди застосунки, ярлики або папки	Arrastra aquí apps, accesos directos o carpetas	Apps, Verknüpfungen oder Ordner hierher ziehen	Arraste apps, atalhos ou pastas para cá	将应用、快捷方式或文件夹拖到这里
+Добавить…	Add…	Додати…	Añadir…	Hinzufügen…	Adicionar…	添加…
+Все	All	Усі	Todo	Alle	Tudo	全部
+Убрать из папки	Remove from folder	Прибрати з папки	Quitar de la carpeta	Aus dem Ordner entfernen	Remover da pasta	从文件夹中移除
+Приложения и ярлыки	Apps and shortcuts	Застосунки та ярлики	Apps y accesos directos	Apps und Verknüpfungen	Apps e atalhos	应用和快捷方式
+Название папки	Folder name	Назва папки	Nombre de la carpeta	Ordnername	Nome da pasta	文件夹名称
+Очистить папку	Empty folder	Очистити папку	Vaciar carpeta	Ordner leeren	Esvaziar pasta	清空文件夹
+Обычный	Regular	Звичайний	Normal	Normal	Normal	常规
+Строгий	Strict	Строгий	Sobria	Streng	Sóbria	简洁
+С засечками	Serif	Із зарубками	Con serifa	Serifen	Serifada	衬线
+Моноширинный	Monospace	Моноширинний	Monoespaciada	Monospace	Monoespaçada	等宽
+Рукописный	Handwritten	Рукописний	Manuscrita	Handschrift	Manuscrita	手写
+Картинка	Picture	Картинка	Imagen	Bild	Imagem	图片
+Выбрать картинку…	Choose picture…	Вибрати картинку…	Elegir imagen…	Bild wählen…	Escolher imagem…	选择图片…
+Картинки	Pictures	Картинки	Imágenes	Bilder	Imagens	图片
+Убрать картинку	Remove picture	Прибрати картинку	Quitar imagen	Bild entfernen	Remover imagem	移除图片
+Размер текста	Text size	Розмір тексту	Tamaño del texto	Textgröße	Tamanho do texto	文字大小
+Свечение края	Glowing edge	Світіння краю	Borde luminoso	Leuchtender Rand	Borda luminosa	发光边缘
+Свои приложения и ярлыки: перетащите их сюда	Your own apps and shortcuts: drag them here	Свої застосунки та ярлики: перетягніть їх сюди	Tus apps y accesos directos: arrástralos aquí	Eigene Apps und Verknüpfungen: hierher ziehen	Seus apps e atalhos: arraste-os para cá	你自己的应用和快捷方式：拖到这里
+Размер {0}	Size {0}	Розмір {0}	Tamaño {0}	Größe {0}	Tamanho {0}	尺寸 {0}
+Не удалось сохранить	Couldn't save	Не вдалося зберегти	No se pudo guardar	Speichern fehlgeschlagen	Não foi possível salvar	无法保存
+Пропущено напоминание · {0}	Missed reminder · {0}	Пропущене нагадування · {0}	Recordatorio perdido · {0}	Verpasste Erinnerung · {0}	Lembrete perdido · {0}	错过的提醒 · {0}
+Пропущено напоминаний: {0}	Missed reminders: {0}	Пропущено нагадувань: {0}	Recordatorios perdidos: {0}	Verpasste Erinnerungen: {0}	Lembretes perdidos: {0}	错过的提醒：{0}
+Не понял время. Например: 18:30 · завтра 9:00 · через 20 мин · через 2 дня · 15.11 14:00	Couldn't read the time. For example: 18:30 · tomorrow 9:00 · in 20 min · in 2 days · 15.11 14:00	Не зрозумів час. Наприклад: 18:30 · завтра 9:00 · через 20 хв · через 2 дні · 15.11 14:00	No entendí la hora. Por ejemplo: 18:30 · mañana 9:00 · en 20 min · en 2 días · 15.11 14:00	Zeit nicht verstanden. Zum Beispiel: 18:30 · morgen 9:00 · in 20 min · in 2 Tagen · 15.11 14:00	Não entendi a hora. Por exemplo: 18:30 · amanhã 9:00 · em 20 min · em 2 dias · 15.11 14:00	没看懂时间。例如：18:30 · 明天 9:00 · 20分钟后 · 2天后 · 15.11 14:00
+Это время уже прошло: {0}	That time has already passed: {0}	Цей час уже минув: {0}	Esa hora ya pasó: {0}	Diese Zeit ist schon vorbei: {0}	Esse horário já passou: {0}	这个时间已经过去了：{0}
+Идёт: {0} · {1}	Running: {0} · {1}	Іде: {0} · {1}	En marcha: {0} · {1}	Läuft: {0} · {1}	Em andamento: {0} · {1}	正在进行：{0} · {1}
+Нажмите ещё раз, чтобы заменить	Press again to replace it	Натисніть ще раз, щоб замінити	Pulsa de nuevo para reemplazarlo	Noch einmal drücken, um es zu ersetzen	Toque de novo para substituir	再按一次以替换
+Нажмите, чтобы выключить	Click to stop	Натисніть, щоб вимкнути	Haz clic para apagar	Klicken zum Ausschalten	Clique para desligar	点击关闭
+Отложить	Snooze	Відкласти	Posponer	Schlummern	Soneca	稍后提醒
+Отложено до {0:HH:mm}	Snoozed until {0:HH:mm}	Відкладено до {0:HH:mm}	Pospuesto hasta las {0:HH:mm}	Verschoben bis {0:HH:mm}	Adiado até {0:HH:mm}	已推迟到 {0:HH:mm}
+идёт до {0}	until {0}	іде до {0}	hasta las {0}	bis {0}	até {0}	进行到 {0}
+{0} с прошло	{0} s passed	{0} с минуло	Pasaron {0} s	{0} s vergangen	{0} s se passaram	已过 {0} 秒
+{0} мин {1} с прошло	{0} min {1} s passed	{0} хв {1} с минуло	Pasaron {0} min {1} s	{0} min {1} s vergangen	{0} min {1} s se passaram	已过 {0} 分 {1} 秒
+Анимации шли рывками — эффекты выключены для плавности. Вернуть: Настройки → Внешний вид → Графика.	Animations were stuttering, so effects are off for smoothness. To bring them back: Settings → Appearance → Graphics.	Анімації йшли ривками — ефекти вимкнено для плавності. Повернути: Налаштування → Вигляд → Графіка.	Las animaciones daban tirones: los efectos se han desactivado para más fluidez. Para recuperarlos: Ajustes → Apariencia → Gráficos.	Animationen ruckelten – Effekte sind für flüssigere Bewegung aus. Zurück: Einstellungen → Aussehen → Grafik.	As animações estavam travando, então os efeitos foram desligados. Para voltar: Configurações → Aparência → Gráficos.	动画出现卡顿，已关闭特效以保持流畅。恢复：设置 → 外观 → 图形。
+Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Внешний вид → Графика.	The last start failed, so the effects are off. To bring them back: Settings → Appearance → Graphics.	Минулий запуск не вдався, тому ефекти вимкнено. Повернути: Налаштування → Вигляд → Графіка.	El último inicio falló, así que los efectos están desactivados. Para recuperarlos: Ajustes → Apariencia → Gráficos.	Der letzte Start ist fehlgeschlagen, daher sind die Effekte aus. Wieder einschalten: Einstellungen → Aussehen → Grafik.	A última inicialização falhou, então os efeitos estão desligados. Para voltar: Configurações → Aparência → Gráficos.	上次启动失败，因此效果已关闭。恢复方法：设置 → 外观 → 图形。
+ЗВУК	SOUND	ЗВУК	SONIDO	TON	SOM	声音
+Будильник звенит всегда, даже когда звуки выключены.	The alarm always rings, even with sounds off.	Будильник дзвенить завжди, навіть коли звуки вимкнено.	La alarma siempre suena, incluso con los sonidos desactivados.	Der Wecker klingelt immer, auch wenn Töne aus sind.	O alarme sempre toca, mesmo com os sons desligados.	闹钟总会响，即使关闭了声音。
+Иней на краях свёрнутого острова; наведите курсор — тает	Frost on the folded island's ends; hover over it and it melts	Іній на краях згорнутого острова; наведіть курсор — тане	Escarcha en los extremos de la isla plegada; pasa el cursor y se derrite	Raureif an den Enden der eingeklappten Insel; mit dem Zeiger darüber schmilzt er	Geada nas pontas da ilha recolhida; passe o cursor e ela derrete	折叠灵动岛两端结霜；鼠标移上去就会融化
+Погода ещё не загружена: иней появится, когда станет известно, что на улице мороз. Или выберите «Всегда»	The weather isn't loaded yet: frost appears once it's known to be freezing outside. Or choose "Always"	Погоду ще не завантажено: іній з'явиться, коли стане відомо, що надворі мороз. Або виберіть «Завжди»	El tiempo aún no se ha cargado: la escarcha aparecerá cuando se sepa que hiela fuera. O elige «Siempre»	Das Wetter ist noch nicht geladen: Raureif erscheint, sobald draußen Frost gemeldet ist. Oder „Immer“ wählen	O clima ainda não carregou: a geada aparece quando se souber que está congelando lá fora. Ou escolha "Sempre"	天气尚未加载：确认室外结冰后才会结霜。或选择“始终”
+Сейчас {0}° — иней на краях свёрнутого острова	Now {0}° — frost on the folded island's ends	Зараз {0}° — іній на краях згорнутого острова	Ahora {0}° — escarcha en los extremos de la isla plegada	Jetzt {0}° — Raureif an den Enden der eingeklappten Insel	Agora {0}° — geada nas pontas da ilha recolhida	现在 {0}° — 折叠灵动岛两端结霜
+Сейчас +{0}° — иней появится в мороз. Чтобы видеть его сейчас, выберите «Всегда»	Now +{0}° — frost appears when it freezes. To see it now, choose "Always"	Зараз +{0}° — іній з'явиться в мороз. Щоб бачити його зараз, виберіть «Завжди»	Ahora +{0}° — la escarcha aparece cuando hiela. Para verla ya, elige «Siempre»	Jetzt +{0}° — Raureif erscheint bei Frost. Um ihn jetzt zu sehen, „Immer“ wählen	Agora +{0}° — a geada aparece quando congelar. Para vê-la agora, escolha "Sempre"	现在 +{0}° — 结冰时才会结霜。想现在看到，请选择“始终”
+В облегчённой графике снегопада нет	No snowfall with light graphics	У полегшеній графіці снігопаду немає	Sin nevada con gráficos ligeros	Kein Schneefall mit leichter Grafik	Sem neve com gráficos leves	轻量图形模式下没有降雪
+Падает на обои, за окнами программ; не мешает кликам	Falls on the wallpaper, behind program windows; clicks pass through it	Падає на шпалери, за вікнами програм; не заважає клікам	Cae sobre el fondo, detrás de las ventanas; no estorba los clics	Fällt auf das Hintergrundbild, hinter Programmfenstern; Klicks gehen durch	Cai sobre o papel de parede, atrás das janelas; não atrapalha os cliques	落在壁纸上、程序窗口之后；不影响点击
+Лёгкий	Light	Легкий	Ligera	Leicht	Leve	轻
+В мороз	When freezing	У мороз	Con helada	Bei Frost	No frio	结冰时
+АНИМАЦИЯ	ANIMATION	АНІМАЦІЯ	ANIMACIÓN	ANIMATION	ANIMAÇÃO	动画
+ГРАФИКА	GRAPHICS	ГРАФІКА	GRÁFICOS	GRAFIK	GRÁFICOS	图形
+БЛОКИ НА ГЛАВНОЙ	BLOCKS ON HOME	БЛОКИ НА ГОЛОВНІЙ	BLOQUES EN INICIO	BLÖCKE AUF START	BLOCOS NO INÍCIO	主页模块
+РАСКРЫТИЕ	OPENING	РОЗКРИТТЯ	APERTURA	ÖFFNEN	ABERTURA	展开
+МЕСТО НА ЭКРАНЕ	PLACE ON SCREEN	МІСЦЕ НА ЕКРАНІ	POSICIÓN EN PANTALLA	PLATZ AUF DEM BILDSCHIRM	POSIÇÃO NA TELA	屏幕位置
+КОГДА ПРЯТАТЬ	WHEN TO HIDE	КОЛИ ХОВАТИ	CUÁNDO OCULTAR	WANN AUSBLENDEN	QUANDO OCULTAR	何时隐藏
+СООБЩЕНИЯ	MESSAGES	ПОВІДОМЛЕННЯ	MENSAJES	NACHRICHTEN	MENSAGENS	消息
+НА ОСТРОВЕ	ON THE ISLAND	НА ОСТРОВІ	EN LA ISLA	AUF DER INSEL	NA ILHA	灵动岛上
+СНИМКИ ЭКРАНА	SCREENSHOTS	ЗНІМКИ ЕКРАНА	CAPTURAS DE PANTALLA	BILDSCHIRMFOTOS	CAPTURAS DE TELA	截图
+КЛАВИШИ	SHORTCUTS	КЛАВІШІ	ATAJOS	TASTENKÜRZEL	ATALHOS	快捷键
+Основные	General	Основні	General	Allgemein	Geral	常规
+ЗАПУСК	STARTUP	ЗАПУСК	INICIO	START	INICIALIZAÇÃO	启动
+КОМАНДА, ПЕРЕВОД, ЗАПИСЬ	COMMAND, TRANSLATION, RECORDING	КОМАНДА, ПЕРЕКЛАД, ЗАПИС	COMANDO, TRADUCCIÓN, GRABACIÓN	BEFEHL, ÜBERSETZUNG, AUFNAHME	COMANDO, TRADUÇÃO, GRAVAÇÃO	命令、翻译、录屏
+{0} об/мин	{0} rpm	{0} об/хв	{0} rpm	{0} U/min	{0} rpm	{0} 转/分
+вентилятор стоит	fan stopped	вентилятор стоїть	ventilador parado	Lüfter steht	ventoinha parada	风扇停转
+Слова раньше на 0,1 с	Words 0.1 s earlier	Слова раніше на 0,1 с	Letra 0,1 s antes	Text 0,1 s früher	Letra 0,1 s antes	歌词提前 0.1 秒
+Слова позже на 0,1 с	Words 0.1 s later	Слова пізніше на 0,1 с	Letra 0,1 s después	Text 0,1 s später	Letra 0,1 s depois	歌词延后 0.1 秒
+Ищу трек…	Looking for the track…	Шукаю трек…	Buscando la canción…	Suche den Titel…	Procurando a faixa…	正在查找曲目…
+Включаю	Playing	Вмикаю	Reproduciendo	Spiele ab	Tocando	正在播放
+Включить	Play	Увімкнути	Reproducir	Abspielen	Tocar	播放
+Найти в {0}	Find in {0}	Знайти в {0}	Buscar en {0}	In {0} suchen	Procurar no {0}	在 {0} 中查找
+Порядок плиток меняется прямо на острове: зажмите Ctrl и перетащите плитку — на «Главной» и во вкладке «Система».	You can reorder tiles right on the island: hold Ctrl and drag a tile, on Home and in the System tab.	Порядок плиток змінюється просто на острові: затисніть Ctrl і перетягніть плитку — на «Головній» і у вкладці «Система».	Puedes reordenar los mosaicos en la isla: mantén Ctrl y arrastra un mosaico, en Inicio y en la pestaña Sistema.	Kacheln lassen sich direkt auf der Insel umordnen: Strg halten und eine Kachel ziehen, auf Start und im Tab System.	Reordene os blocos na própria ilha: segure Ctrl e arraste um bloco, no Início e na aba Sistema.	可直接在灵动岛上调整磁贴顺序：按住 Ctrl 拖动磁贴（主页和“系统”标签页）。
+Antigravity закончил	Antigravity finished	Antigravity завершив	Antigravity terminó	Antigravity ist fertig	Antigravity terminou	Antigravity 已完成
+Antigravity: ошибка	Antigravity: error	Antigravity: помилка	Antigravity: error	Antigravity: Fehler	Antigravity: erro	Antigravity：出错
+Задача:	Task:	Завдання:	Tarea:	Aufgabe:	Tarefa:	任务：
+Хук установлен, ждём первое событие — начните новый разговор с агентом в Antigravity.	The hook is installed, waiting for the first event: start a new conversation with the agent in Antigravity.	Хук встановлено, чекаємо на першу подію — почніть нову розмову з агентом в Antigravity.	El hook está instalado, esperando el primer evento: inicia una nueva conversación con el agente en Antigravity.	Der Hook ist installiert und wartet auf das erste Ereignis: Starte ein neues Gespräch mit dem Agenten in Antigravity.	O hook está instalado, aguardando o primeiro evento: inicie uma nova conversa com o agente no Antigravity.	钩子已安装，正在等待第一个事件：请在 Antigravity 中与智能体开始新的对话。
+«Готово» от агента Antigravity на острове: проект и задача, по клику — подробнее. Добавит хук в ~/.gemini/config/hooks.json (резервная копия сохранится рядом). Запросов разрешений Antigravity хукам не передаёт.	"Done" from the Antigravity agent on the island: the project and the task, click for more. Adds a hook to ~/.gemini/config/hooks.json (a backup is kept next to it). Antigravity does not pass permission requests to hooks.	«Готово» від агента Antigravity на острові: проєкт і завдання, по кліку — докладніше. Додасть хук у ~/.gemini/config/hooks.json (резервна копія збережеться поруч). Запитів дозволів Antigravity хукам не передає.	«Listo» del agente de Antigravity en la isla: el proyecto y la tarea, haz clic para más. Añade un hook a ~/.gemini/config/hooks.json (se guarda una copia al lado). Antigravity no pasa las solicitudes de permiso a los hooks.	„Fertig" vom Antigravity-Agenten auf der Insel: Projekt und Aufgabe, Klick für mehr. Fügt einen Hook in ~/.gemini/config/hooks.json ein (eine Sicherung bleibt daneben). Berechtigungsanfragen gibt Antigravity nicht an Hooks weiter.	"Pronto" do agente do Antigravity na ilha: o projeto e a tarefa, clique para mais. Adiciona um hook em ~/.gemini/config/hooks.json (um backup fica ao lado). O Antigravity não repassa pedidos de permissão aos hooks.	灵动岛上显示 Antigravity 智能体的“完成”：项目和任务，点击查看详情。会在 ~/.gemini/config/hooks.json 中添加钩子（旁边保留备份）。Antigravity 不会把权限请求交给钩子。
+Пилюля	Pill	Пілюля	Píldora	Pille	Pílula	胶囊
+Обложка	Cover	Обкладинка	Portada	Cover	Capa	封面
+Вкладки	Tabs	Вкладки	Pestañas	Tabs	Separadores	标签页
+Плитки	Tiles	Плитки	Tarjetas	Kacheln	Cartões	卡片
+Ширина	Width	Ширина	Ancho	Breite	Largura	宽度
+Обводка	Outline	Обведення	Contorno	Kontur	Contorno	描边
+Цвет обводки	Outline color	Колір обведення	Color del contorno	Konturfarbe	Cor do contorno	描边颜色
+Тонкий	Light	Тонкий	Fina	Leicht	Fina	细
+Полужирный	Semibold	Напівжирний	Seminegrita	Halbfett	Seminegrito	半粗
+Жирный	Bold	Жирний	Negrita	Fett	Negrito	粗
+Сверхжирный	Black	Наджирний	Extranegrita	Extrafett	Extranegrito	特粗
+Показывает	Shows	Показує	Muestra	Zeigt	Mostra	显示
+Начертание	Weight	Накреслення	Grosor	Schriftstärke	Espessura	字重
+Цвет	Color	Колір	Color	Farbe	Cor	颜色
+Сейчас ничего не играет — на острове показано место обложки.	Nothing is playing right now — the island shows where the cover goes.	Зараз нічого не грає — на острові показано місце обкладинки.	Ahora no suena nada: la isla muestra el lugar de la portada.	Gerade läuft nichts – die Insel zeigt den Platz des Covers.	Nada está a tocar agora — a ilha mostra o lugar da capa.	当前没有播放——岛上显示的是封面的位置。
+Форма	Shape	Форма	Forma	Form	Forma	形状
+Квадрат	Square	Квадрат	Cuadrado	Quadrat	Quadrado	方形
+Скруглённая	Rounded	Заокруглена	Redondeada	Abgerundet	Arredondada	圆角
+Пластинка	Record	Платівка	Vinilo	Schallplatte	Vinil	唱片
+Крутится, пока играет музыка	Spins while music plays	Крутиться, поки грає музика	Gira mientras suena la música	Dreht sich, während Musik läuft	Gira enquanto a música toca	播放音乐时旋转
+Кто живёт в пилюле	Who lives in the pill	Хто живе в пілюлі	Quién vive en la píldora	Wer in der Pille wohnt	Quem mora na pílula	谁住在胶囊里
+Справа на пилюле	On the right of the pill	Праворуч на пілюлі	A la derecha de la píldora	Rechts auf der Pille	À direita da pílula	胶囊右侧
+Пока играет музыка, здесь пляшут полоски в такт.	While music plays, bars dance here to the beat.	Поки грає музика, тут танцюють смужки в такт.	Mientras suena la música, aquí bailan barras al ritmo.	Während Musik läuft, tanzen hier Balken im Takt.	Enquanto a música toca, aqui dançam barras ao ritmo.	播放音乐时，这里的音柱会随节拍跳动。
+Значки в заголовке	Icons in the header	Значки в заголовку	Iconos en la cabecera	Symbole in der Kopfzeile	Ícones no cabeçalho	标题栏图标
+Вкладка	Tab	Вкладка	Pestaña	Tab	Separador	标签页
+Значок	Icon	Значок	Icono	Symbol	Ícone	图标
+Цвет значка	Icon color	Колір значка	Color del icono	Symbolfarbe	Cor do ícone	图标颜色
+Скругление	Rounding	Заокруглення	Redondeo	Rundung	Arredondamento	圆角
+Рамка	Border	Рамка	Borde	Rahmen	Borda	边框
+Плитки на «Главной» можно переставлять: зажмите Ctrl и тяните плитку.	Tiles on Home can be rearranged: hold Ctrl and drag a tile.	Плитки на «Головній» можна переставляти: затисніть Ctrl і тягніть плитку.	Las tarjetas de «Inicio» se pueden reordenar: mantén Ctrl y arrastra una.	Die Kacheln auf „Start“ lassen sich umstellen: Strg gedrückt halten und eine Kachel ziehen.	Os cartões do «Início» podem ser reorganizados: mantenha Ctrl premido e arraste um cartão.	“主页”上的卡片可以重新排列：按住 Ctrl 拖动卡片。
+Как в теме	As in the theme	Як у темі	Como en el tema	Wie im Design	Como no tema	跟随主题
+Цвет акцента	Accent color	Колір акценту	Color de acento	Akzentfarbe	Cor de destaque	强调色
+Как у острова	Same as the island	Як в острова	Como la isla	Wie die Insel	Como a ilha	与岛相同
+Такого шрифта на компьютере нет	No such font on this computer	Такого шрифту на комп'ютері немає	No hay esa fuente en el equipo	Diese Schrift gibt es auf dem Computer nicht	Essa fonte não existe no computador	电脑上没有这种字体
+Найти шрифт…	Find a font…	Знайти шрифт…	Buscar fuente…	Schrift suchen…	Procurar fonte…	查找字体…
+Ателье: настроить прямо на острове	Atelier: customize right on the island	Ательє: налаштувати просто на острові	Atelier: personalizar en la propia isla	Atelier: direkt auf der Insel anpassen	Ateliê: personalizar na própria ilha	工坊：直接在岛上定制
+Часы, обложка, пилюля, персонаж, значки вкладок и плитки — всё меняется сразу, Ctrl+Z отменяет. Alt+клик по любой части острова открывает Ателье на ней.	The clock, cover, pill, character, tab icons and tiles — everything changes at once, Ctrl+Z undoes. Alt+click any part of the island to open the Atelier on it.	Годинник, обкладинка, пілюля, персонаж, значки вкладок і плитки — усе змінюється одразу, Ctrl+Z скасовує. Alt+клік по будь-якій частині острова відкриває Ательє на ній.	Reloj, portada, píldora, personaje, iconos de pestañas y tarjetas: todo cambia al instante, Ctrl+Z deshace. Alt+clic en cualquier parte de la isla abre el Atelier en ella.	Uhr, Cover, Pille, Figur, Tab-Symbole und Kacheln – alles ändert sich sofort, Strg+Z macht es rückgängig. Alt+Klick auf einen Teil der Insel öffnet das Atelier genau dort.	Relógio, capa, pílula, personagem, ícones dos separadores e cartões — tudo muda na hora, Ctrl+Z desfaz. Alt+clique em qualquer parte da ilha abre o Ateliê nela.	时钟、封面、胶囊、角色、标签图标和卡片——一切即时生效，Ctrl+Z 撤销。按住 Alt 点击岛的任意部分，即可在该处打开工坊。
+Ателье	Atelier	Ательє	Atelier	Atelier	Ateliê	工坊
+Готово (Esc)	Done (Esc)	Готово (Esc)	Listo (Esc)	Fertig (Esc)	Pronto (Esc)	完成 (Esc)
+Нажмите на часть острова или выберите её здесь — всё меняется сразу. Alt+клик по острову открывает Ателье в любой момент.	Click a part of the island or pick it here — everything changes at once. Alt+click the island to open the Atelier any time.	Натисніть на частину острова або виберіть її тут — усе змінюється одразу. Alt+клік по острову відкриває Ательє будь-коли.	Haz clic en una parte de la isla o elígela aquí: todo cambia al instante. Alt+clic en la isla abre el Atelier en cualquier momento.	Auf einen Teil der Insel klicken oder ihn hier wählen – alles ändert sich sofort. Alt+Klick auf die Insel öffnet das Atelier jederzeit.	Clique numa parte da ilha ou escolha-a aqui — tudo muda na hora. Alt+clique na ilha abre o Ateliê a qualquer momento.	点击岛的某个部分或在此处选择——一切即时生效。随时按住 Alt 点击岛即可打开工坊。
+Отменить	Undo	Скасувати	Deshacer	Rückgängig	Desfazer	撤销
+Ателье…	Atelier…	Ательє…	Atelier…	Atelier…	Ateliê…	工坊…
+Alt+клик по части острова	Alt+click a part of the island	Alt+клік по частині острова	Alt+clic en una parte de la isla	Alt+Klick auf einen Teil der Insel	Alt+clique numa parte da ilha	按住 Alt 点击岛的某个部分
+Свой формат	Custom format	Свій формат	Formato propio	Eigenes Format	Formato próprio	自定义格式
+Двоеточие мигает	Blinking colon	Двокрапка блимає	Los dos puntos parpadean	Doppelpunkt blinkt	Os dois pontos piscam	冒号闪烁
+Цифры перелистываются	Digits roll over	Цифри перегортаються	Los dígitos giran	Ziffern rollen um	Os dígitos rolam	数字翻动
+HH — часы, mm — минуты, ss — секунды, ddd — день недели, d MMM — число и месяц. Текст в кавычках остаётся как есть.	HH — hours, mm — minutes, ss — seconds, ddd — weekday, d MMM — day and month. Text in quotes stays as it is.	HH — години, mm — хвилини, ss — секунди, ddd — день тижня, d MMM — число й місяць. Текст у лапках залишається як є.	HH — horas, mm — minutos, ss — segundos, ddd — día de la semana, d MMM — día y mes. El texto entre comillas se queda tal cual.	HH — Stunden, mm — Minuten, ss — Sekunden, ddd — Wochentag, d MMM — Tag und Monat. Text in Anführungszeichen bleibt, wie er ist.	HH — horas, mm — minutos, ss — segundos, ddd — dia da semana, d MMM — dia e mês. O texto entre aspas fica como está.	HH — 小时，mm — 分钟，ss — 秒，ddd — 星期，d MMM — 日期和月份。引号内的文字保持原样。
+Акцент — из цвета обложки	Accent from the cover's color	Акцент — з кольору обкладинки	Acento del color de la portada	Akzent aus der Cover-Farbe	Destaque da cor da capa	强调色取自封面
+Пока играет музыка, цвет акцента плавно перетекает в цвет обложки, а после — обратно.	While music plays, the accent color glides into the cover's color, and back afterwards.	Поки грає музика, колір акценту плавно перетікає в колір обкладинки, а потім — назад.	Mientras suena la música, el color de acento se funde poco a poco con el de la portada, y después vuelve.	Während Musik läuft, geht die Akzentfarbe sanft in die Farbe des Covers über und danach wieder zurück.	Enquanto a música toca, a cor de destaque passa suavemente para a cor da capa e, depois, volta.	播放音乐时，强调色会渐变为封面的颜色，之后再变回来。
+Ночью тише: остров приглушён, звуки негромкие (23:00–7:00)	Quieter at night: a dimmed island, softer sounds (23:00–7:00)	Вночі тихіше: острів приглушений, звуки негучні (23:00–7:00)	Más tranquila de noche: isla atenuada, sonidos suaves (23:00–7:00)	Nachts leiser: Insel gedimmt, Töne gedämpft (23:00–7:00)	Mais calma à noite: ilha atenuada, sons baixos (23:00–7:00)	夜间更安静：岛变暗，提示音变轻（23:00–7:00）
+ВСПЫШКА	FLASH	СПАЛАХ	DESTELLO	AUFLEUCHTEN	CLARÃO	闪光
+Край острова вспыхивает цветом приложения	The island's edge flashes in the app's color	Край острова спалахує кольором застосунку	El borde de la isla destella con el color de la app	Der Inselrand leuchtet in der Farbe der App auf	A borda da ilha acende-se com a cor da aplicação	岛的边缘以应用的颜色闪烁
+Сообщение из Telegram подсветит край голубым, из Discord — фиолетовым.	A Telegram message lights the edge blue, a Discord one purple.	Повідомлення з Telegram підсвітить край блакитним, з Discord — фіолетовим.	Un mensaje de Telegram ilumina el borde de azul; uno de Discord, de morado.	Eine Telegram-Nachricht lässt den Rand blau leuchten, eine von Discord violett.	Uma mensagem do Telegram ilumina a borda de azul; uma do Discord, de roxo.	Telegram 消息会让边缘亮起蓝色，Discord 消息则是紫色。
+Открепить	Unpin	Відкріпити	Desanclar	Lösen	Desafixar	取消固定
+Закрепить открытым	Pin open	Закріпити відкритим	Fijar abierta	Geöffnet anheften	Fixar aberta	固定为展开
+Открепить: остров снова будет сворачиваться	Unpin: the island will fold again	Відкріпити: острів знову згортатиметься	Desanclar: la isla volverá a plegarse	Lösen: Die Insel klappt wieder ein	Desafixar: a ilha volta a recolher-se	取消固定：岛会重新收起
+Клик — настроить: {0}	Click to customize: {0}	Клік — налаштувати: {0}	Clic para personalizar: {0}	Klicken zum Anpassen: {0}	Clique para personalizar: {0}	点击自定义：{0}
+Новое: Ателье	New: Atelier	Нове: Ательє	Novedad: Atelier	Neu: Atelier	Novo: Ateliê	新功能：工坊
+Alt + клик по части острова — и она настраивается прямо здесь. Нажмите, чтобы попробовать	Alt + click a part of the island to customize it right there. Click to try	Alt + клік по частині острова — і вона налаштовується просто тут. Натисніть, щоб спробувати	Alt + clic en una parte de la isla para personalizarla ahí mismo. Pulsa para probar	Alt + Klick auf einen Teil der Insel – und er lässt sich direkt dort anpassen. Klicken zum Ausprobieren	Alt + clique numa parte da ilha para a personalizar ali mesmo. Clique para experimentar	按住 Alt 点击岛的某个部分，即可在原地自定义。点击试试
+Alt + клик по части острова	Alt + click a part of the island	Alt + клік по частині острова	Alt + clic en una parte de la isla	Alt + Klick auf einen Teil der Insel	Alt + clique numa parte da ilha	按住 Alt 点击岛的某个部分
+Ателье: часы, обложка, пилюля и вкладки настраиваются прямо на острове.	Atelier: the clock, cover, pill and tabs are customized right on the island.	Ательє: годинник, обкладинка, пілюля й вкладки налаштовуються просто на острові.	Atelier: el reloj, la portada, la píldora y las pestañas se personalizan en la propia isla.	Atelier: Uhr, Cover, Pille und Tabs passt du direkt auf der Insel an.	Ateliê: o relógio, a capa, a pílula e os separadores personalizam-se na própria ilha.	工坊：时钟、封面、胶囊和标签页都能直接在岛上自定义。
+Образы	Outfits	Образи	Estilos	Outfits	Visuais	造型
+Образ	Outfit	Образ	Estilo	Outfit	Visual	造型
+Живые данные в фигурных скобках обновляются сами. Если сказать нечего (встреч нет), значение пропадает вместе с разделителем.	Live values in curly braces update by themselves. When one has nothing to show (no meetings), it disappears along with its separator.	Живі дані у фігурних дужках оновлюються самі. Якщо сказати нічого (зустрічей немає), значення зникає разом із роздільником.	Los datos en vivo entre llaves se actualizan solos. Si no hay nada que mostrar (sin reuniones), el valor desaparece junto con su separador.	Live-Werte in geschweiften Klammern aktualisieren sich selbst. Gibt es nichts zu zeigen (keine Termine), verschwindet der Wert samt Trennzeichen.	Os dados ao vivo entre chaves se atualizam sozinhos. Se não houver nada a mostrar (sem reuniões), o valor some junto com o separador.	花括号中的实时数据会自动更新。没有内容时（例如没有会议），该值会连同分隔符一起消失。
+ЖЕСТЫ	GESTURES	ЖЕСТИ	GESTOS	GESTEN	GESTOS	手势
+Что делает остров по колёсику, двойному клику и средней кнопке мыши.	What the island does on the mouse wheel, a double click and the middle button.	Що робить острів на коліщатко, подвійний клік і середню кнопку миші.	Qué hace la isla con la rueda del ratón, el doble clic y el botón central.	Was die Insel bei Mausrad, Doppelklick und mittlerer Maustaste tut.	O que a ilha faz com a roda do mouse, o clique duplo e o botão do meio.	岛对鼠标滚轮、双击和中键的响应。
+Колёсико	Wheel	Коліщатко	Rueda	Mausrad	Roda	滚轮
+Двойной клик	Double click	Подвійний клік	Doble clic	Doppelklick	Clique duplo	双击
+Средний клик	Middle click	Середній клік	Clic central	Mittelklick	Clique do meio	中键单击
+Колёсико и двойной клик — по свёрнутому острову. С двойным кликом одиночный раскрывает остров на долю секунды позже.	The wheel and the double click work on the folded island. With a double click set, a single click opens the island a fraction of a second later.	Коліщатко й подвійний клік — на згорнутому острові. З подвійним кліком одинарний розкриває острів на частку секунди пізніше.	La rueda y el doble clic actúan sobre la isla plegada. Con el doble clic activado, un clic simple abre la isla una fracción de segundo más tarde.	Mausrad und Doppelklick wirken auf die eingeklappte Insel. Mit Doppelklick öffnet ein einfacher Klick die Insel einen Sekundenbruchteil später.	A roda e o clique duplo funcionam na ilha recolhida. Com o clique duplo ativado, um clique simples abre a ilha uma fração de segundo depois.	滚轮和双击作用于折叠的岛。设置双击后，单击展开岛会稍慢一点。
+Закрепить	Pin	Закріпити	Fijar	Anheften	Fixar	固定
+Снимок области	Region screenshot	Знімок області	Captura de región	Bereichsaufnahme	Captura de região	区域截图
+Спрятать	Hide	Сховати	Ocultar	Ausblenden	Ocultar	隐藏
+Активности	Activities	Активності	Actividades	Aktivitäten	Atividades	活动
+Треки	Tracks	Треки	Pistas	Titel	Faixas	曲目
+Звук включён	Sound on	Звук увімкнено	Sonido activado	Ton an	Som ligado	已取消静音
+Пока ни одного. Настройте остров как нравится и сохраните — потом он надевается одним кликом.	None yet. Set the island up the way you like and save it — then it goes on in one click.	Поки жодного. Налаштуйте острів як подобається і збережіть — потім він вдягається одним кліком.	Aún no hay ninguno. Ajusta la isla a tu gusto y guárdala: luego se aplica con un clic.	Noch keins. Die Insel nach Wunsch einrichten und speichern – dann ist sie mit einem Klick angelegt.	Nenhum ainda. Ajuste a ilha do seu jeito e salve — depois ela é aplicada com um clique.	还没有。按喜好设置好岛并保存——之后一键即可换上。
+Сохранить как образ	Save as outfit	Зберегти як образ	Guardar como estilo	Als Outfit speichern	Salvar como visual	保存为造型
+Образ {0}	Outfit {0}	Образ {0}	Estilo {0}	Outfit {0}	Visual {0}	造型 {0}
+Игры	Games	Ігри	Juegos	Spiele	Jogos	游戏
+Вечер	Evening	Вечір	Noche	Abend	Noite	夜晚
+Стрим	Stream	Стрім	Stream	Stream	Live	直播
+Сохранить в файл…	Save to file…	Зберегти у файл…	Guardar en archivo…	In Datei speichern…	Salvar em arquivo…	保存到文件…
+Открыть файл…	Open file…	Відкрити файл…	Abrir archivo…	Datei öffnen…	Abrir arquivo…	打开文件…
+Образ — весь вид острова под именем: тема, шрифт, часы, обложка, пилюля. Надевается кликом здесь или в меню острова, а может и сам: пока открыта программа или в свои часы.	An outfit is the island's whole look under a name: theme, font, clock, cover, pill. Put it on with a click here or in the island's menu — or let it go on by itself while a program is open or at its own hours.	Образ — увесь вигляд острова під іменем: тема, шрифт, годинник, обкладинка, пігулка. Вдягається кліком тут або в меню острова, а може й сам: поки відкрита програма або у свої години.	Un estilo es todo el aspecto de la isla con un nombre: tema, fuente, reloj, portada, píldora. Se aplica con un clic aquí o en el menú de la isla, o solo: mientras un programa está abierto o en sus horas.	Ein Outfit ist das ganze Aussehen der Insel unter einem Namen: Design, Schrift, Uhr, Cover, Pille. Per Klick hier oder im Inselmenü angelegt – oder von selbst, solange ein Programm offen ist oder zu seinen Stunden.	Um visual é toda a aparência da ilha com um nome: tema, fonte, relógio, capa, pílula. Aplica-se com um clique aqui ou no menu da ilha — ou sozinho, enquanto um programa está aberto ou no seu horário.	造型就是岛的整体外观加上名字：主题、字体、时钟、封面、胶囊。可在这里或岛的菜单中一键换上，也可自动换上：在某个程序打开时或在设定的时段。
+Новый образ	New outfit	Новий образ	Nuevo estilo	Neues Outfit	Novo visual	新造型
+Надеть	Put on	Вдягнути	Aplicar	Anlegen	Aplicar	换上
+Записать в образ то, что сейчас на острове	Save the island as it is now into this outfit	Записати в образ те, що зараз на острові	Guardar en este estilo la isla tal como está ahora	Die Insel, wie sie jetzt ist, in dieses Outfit übernehmen	Salvar neste visual a ilha como está agora	将岛当前的样子保存到此造型
+Удалить образ	Delete outfit	Видалити образ	Eliminar estilo	Outfit löschen	Excluir visual	删除造型
+программы: steam, obs	programs: steam, obs	програми: steam, obs	programas: steam, obs	Programme: steam, obs	programas: steam, obs	程序：steam, obs
+часы: 9-18	hours: 9-18	години: 9-18	horas: 9-18	Stunden: 9-18	horas: 9-18	时段：9-18
+Настроить образы…	Edit outfits…	Налаштувати образи…	Editar estilos…	Outfits bearbeiten…	Editar visuais…	编辑造型…
+Сохранить нынешний вид…	Save the current look…	Зберегти теперішній вигляд…	Guardar el aspecto actual…	Aktuellen Look speichern…	Salvar a aparência atual…	保存当前外观…
+Образов пока нет	No outfits yet	Образів поки немає	Aún no hay estilos	Noch keine Outfits	Ainda não há visuais	还没有造型
+Сначала сохраните хотя бы один	Save at least one first	Спершу збережіть хоча б один	Primero guarda al menos uno	Zuerst mindestens eins speichern	Primeiro salve pelo menos um	请先保存至少一个
+Образов в файле: {0}	Outfits in the file: {0}	Образів у файлі: {0}	Estilos en el archivo: {0}	Outfits in der Datei: {0}	Visuais no arquivo: {0}	文件中的造型：{0}
+Не удалось сохранить файл	Couldn't save the file	Не вдалося зберегти файл	No se pudo guardar el archivo	Datei konnte nicht gespeichert werden	Não foi possível salvar o arquivo	无法保存文件
+Файл слишком большой	The file is too big	Файл завеликий	El archivo es demasiado grande	Die Datei ist zu groß	O arquivo é grande demais	文件太大
+Образов прочитано: {0}	Outfits read: {0}	Образів прочитано: {0}	Estilos leídos: {0}	Outfits gelesen: {0}	Visuais lidos: {0}	已读取造型：{0}
+Не удалось прочитать файл	Couldn't read the file	Не вдалося прочитати файл	No se pudo leer el archivo	Datei konnte nicht gelesen werden	Não foi possível ler o arquivo	无法读取文件
+Темп. процессора	CPU temp	Темп. процесора	Temp. CPU	CPU-Temp.	Temp. CPU	CPU 温度
+Темп. видеокарты	GPU temp	Темп. відеокарти	Temp. GPU	GPU-Temp.	Temp. GPU	GPU 温度
+Встреча	Meeting	Зустріч	Reunión	Termin	Reunião	会议
+Песня	Song	Пісня	Canción	Song	Música	歌曲
+Непрочитанные	Unread	Непрочитані	No leídos	Ungelesen	Não lidas	未读
+{0}/с	{0}/s	{0}/с	{0}/s	{0}/s	{0}/s	{0}/秒
++ Правило	+ Rule	+ Правило	+ Regla	+ Regel	+ Regra	+ 规则
+Важные слова	Important words	Важливі слова	Palabras importantes	Wichtige Wörter	Palavras importantes	重要词语
+ПРАВИЛА	RULES	ПРАВИЛА	REGLAS	REGELN	REGRAS	规则
+Для программы или отправителя: свой цвет вспышки, без текста (для стрима), дольше на экране или не показывать вовсе.	For a program or a sender: its own flash color, no text (for streams), longer on screen, or not shown at all.	Для програми чи відправника: свій колір спалаху, без тексту (для стріму), довше на екрані або не показувати зовсім.	Para un programa o remitente: su propio color de destello, sin texto (para streams), más tiempo en pantalla o no mostrar nada.	Für ein Programm oder einen Absender: eigene Farbe beim Aufleuchten, ohne Text (für Streams), länger sichtbar oder gar nicht anzeigen.	Para um programa ou remetente: cor própria do clarão, sem texto (para lives), mais tempo na tela ou não mostrar.	针对某个程序或发件人：自定闪光颜色、隐藏文字（适合直播）、显示更久，或完全不显示。
+срочно, созвон, пароль	urgent, call, password	терміново, дзвінок, пароль	urgente, llamada, contraseña	dringend, Anruf, Passwort	urgente, chamada, senha	紧急, 通话, 密码
+Сообщение с этими словами видно дольше, звучит и приходит даже в режиме «Не беспокоить».	A message with these words stays longer, plays a sound and comes through even in Do Not Disturb.	Повідомлення з цими словами видно довше, воно звучить і приходить навіть у режимі «Не турбувати».	Un mensaje con estas palabras se ve más tiempo, suena y llega incluso en No molestar.	Eine Nachricht mit diesen Wörtern bleibt länger, ertönt und kommt sogar bei „Nicht stören“ durch.	Uma mensagem com essas palavras fica mais tempo, toca um som e chega mesmo no Não perturbe.	包含这些词的消息会显示更久、发出提示音，即使在勿扰模式下也会显示。
+Программа или имя	Program or name	Програма або ім'я	Programa o nombre	Programm oder Name	Programa ou nome	程序或名称
+Цвет программы	The program's color	Колір програми	Color del programa	Farbe des Programms	Cor do programa	程序的颜色
+Убрать правило	Remove rule	Прибрати правило	Quitar regla	Regel entfernen	Remover regra	删除规则
+Без текста	No text	Без тексту	Sin texto	Ohne Text	Sem texto	隐藏文字
+Дольше	Longer	Довше	Más tiempo	Länger	Mais tempo	更久
+Не показывать	Don't show	Не показувати	No mostrar	Nicht zeigen	Não mostrar	不显示
+Поиск настроек	Search settings	Пошук налаштувань	Buscar ajustes	Einstellungen suchen	Buscar configurações	搜索设置
+Ничего не нашлось. Попробуйте другое слово.	Nothing found. Try another word.	Нічого не знайшлося. Спробуйте інше слово.	No se encontró nada. Prueba otra palabra.	Nichts gefunden. Ein anderes Wort versuchen.	Nada encontrado. Tente outra palavra.	没有找到。换个词试试。
+Вывод звука	Sound output	Виведення звуку	Salida de sonido	Tonausgabe	Saída de som	声音输出
+Завтра в {0} — {1}	Tomorrow at {0} — {1}	Завтра о {0} — {1}	Mañana a las {0} — {1}	Morgen um {0} — {1}	Amanhã às {0} — {1}	明天 {0} — {1}
+Будильника до неё нет	No alarm before it	Будильника до неї немає	No hay alarma antes	Kein Wecker davor	Nenhum alarme antes	之前没有闹钟
+Будильник на {0}	Alarm at {0}	Будильник на {0}	Alarma a las {0}	Wecker um {0}	Alarme às {0}	{0} 的闹钟
+Не надо	No thanks	Не треба	No, gracias	Nein, danke	Não, obrigado	不用了
+УТРО И ВЕЧЕР	MORNING AND EVENING	РАНОК І ВЕЧІР	MAÑANA Y NOCHE	MORGEN UND ABEND	MANHÃ E NOITE	早晨和晚上
+Утренняя карточка: погода, что взять с собой и первая встреча	Morning card: the weather, what to take along and the first meeting	Ранкова картка: погода, що взяти з собою і перша зустріч	Tarjeta matinal: el tiempo, qué llevar y la primera reunión	Morgenkarte: das Wetter, was mitnehmen und der erste Termin	Cartão da manhã: o tempo, o que levar e a primeira reunião	早晨卡片：天气、该带什么和第一个会议
+Вечером предлагать будильник перед ранней встречей	In the evening, offer an alarm before an early meeting	Увечері пропонувати будильник перед ранньою зустріччю	Por la noche, ofrecer una alarma antes de una reunión temprana	Abends einen Wecker vor einem frühen Termin vorschlagen	À noite, sugerir um alarme antes de uma reunião cedo	晚上在早会之前提议设闹钟
+Карточка появляется под островом раз в день: утром — когда вы впервые садитесь за компьютер, вечером — если завтра встреча до 10:00, а будильника перед ней нет.	The card appears under the island once a day: in the morning, when you first sit down at the computer; in the evening, if tomorrow has a meeting before 10:00 with no alarm before it.	Картка з'являється під островом раз на день: уранці — коли ви вперше сідаєте за комп'ютер, увечері — якщо завтра зустріч до 10:00, а будильника перед нею немає.	La tarjeta aparece bajo la isla una vez al día: por la mañana, cuando te sientas por primera vez ante el ordenador; por la noche, si mañana hay una reunión antes de las 10:00 sin alarma antes.	Die Karte erscheint einmal am Tag unter der Insel: morgens, wenn Sie sich zum ersten Mal an den Computer setzen, abends, wenn morgen vor 10:00 ein Termin ohne Wecker davor ansteht.	O cartão aparece sob a ilha uma vez por dia: de manhã, quando você se senta ao computador pela primeira vez; à noite, se amanhã houver uma reunião antes das 10:00 sem alarme antes.	卡片每天在岛下方出现一次：早上在你第一次坐到电脑前时；晚上如果明天 10:00 前有会议且之前没有闹钟。
+Колонки ↔ наушники	Speakers ↔ headphones	Колонки ↔ навушники	Altavoces ↔ auriculares	Lautsprecher ↔ Kopfhörer	Alto-falantes ↔ fones	音箱 ↔ 耳机
+вернуть	undo	повернути	deshacer	rückgängig	desfazer	撤销
+больше не исправляю	won't fix it again	більше не виправляю	no la corregiré más	wird nicht mehr korrigiert	não corrijo mais	不再更正
+РАСКЛАДКА	KEYBOARD LAYOUT	РОЗКЛАДКА	DISTRIBUCIÓN DEL TECLADO	TASTATURLAYOUT	LAYOUT DO TECLADO	键盘布局
+Исправлять слова, набранные не в той раскладке	Fix words typed in the wrong layout	Виправляти слова, набрані не в тій розкладці	Corregir palabras escritas con la distribución equivocada	Im falschen Layout getippte Wörter korrigieren	Corrigir palavras digitadas no layout errado	更正用错误键盘布局输入的单词
+«ghbdtn» станет «привет», «руддщ» — «hello»: после пробела остров перепечатает слово и переключит раскладку. Вернуть как было — щелчок по подсказке у острова или клавиша Pause; такое слово больше не исправляется.	“ghbdtn” becomes “привет”, “руддщ” becomes “hello”: after the space the island retypes the word and switches the layout. To undo, click the note by the island or press Pause; that word is never fixed again.	«ghbdsn» стане «привіт», «руддщ» — «hello»: після пробілу острів передрукує слово й перемкне розкладку. Повернути як було — клацання по підказці біля острова або клавіша Pause; таке слово більше не виправляється.	«ghbdtn» se convierte en «привет», «руддщ» en «hello»: tras el espacio la isla vuelve a escribir la palabra y cambia la distribución. Para deshacerlo, haz clic en el aviso junto a la isla o pulsa Pausa; esa palabra ya no se corrige.	„ghbdtn“ wird zu „привет“, „руддщ“ zu „hello“: nach dem Leerzeichen tippt die Insel das Wort neu und wechselt das Layout. Rückgängig: Klick auf den Hinweis an der Insel oder die Taste Pause; dieses Wort wird nie wieder korrigiert.	«ghbdtn» vira «привет», «руддщ» vira «hello»: depois do espaço a ilha redigita a palavra e troca o layout. Para desfazer, clique no aviso junto à ilha ou pressione Pause; essa palavra não é mais corrigida.	“ghbdtn”会变成“привет”，“руддщ”会变成“hello”：按空格后，岛会重新输入该词并切换键盘布局。要撤销，请点击岛旁的提示或按 Pause 键；该词以后不再更正。
+Не исправлять в программах	Don't fix in these programs	Не виправляти в програмах	No corregir en estos programas	In diesen Programmen nicht korrigieren	Não corrigir nestes programas	在这些程序中不更正
+Не исправлять слова	Don't fix these words	Не виправляти слова	No corregir estas palabras	Diese Wörter nicht korrigieren	Não corrigir estas palavras	不更正这些词
+Нужны две раскладки с разными буквами, например английская и русская.	Two layouts with different letters are needed, for example English and Russian.	Потрібні дві розкладки з різними літерами, наприклад англійська й українська.	Hacen falta dos distribuciones con letras distintas, por ejemplo inglés y ruso.	Es werden zwei Layouts mit verschiedenen Buchstaben gebraucht, zum Beispiel Englisch und Russisch.	São necessários dois layouts com letras diferentes, por exemplo inglês e russo.	需要两种字母不同的键盘布局，例如英语和俄语。
+Словари: {0}.	Dictionaries: {0}.	Словники: {0}.	Diccionarios: {0}.	Wörterbücher: {0}.	Dicionários: {0}.	词典：{0}。
+нет словаря	no dictionary	немає словника	sin diccionario	kein Wörterbuch	sem dicionário	无词典
+Словарь появится, если добавить язык в «Параметры → Время и язык».	A dictionary appears once the language is added in “Settings → Time & language”.	Словник з'явиться, якщо додати мову в «Параметри → Час і мова».	El diccionario aparecerá si añades el idioma en «Configuración → Hora e idioma».	Ein Wörterbuch kommt hinzu, wenn die Sprache unter „Einstellungen → Zeit und Sprache“ hinzugefügt wird.	O dicionário aparece se você adicionar o idioma em «Configurações → Hora e idioma».	在“设置 → 时间和语言”中添加该语言后即会有词典。
+Не работает в терминалах, удалённом рабочем столе, полях пароля и окнах администратора.	Doesn't work in terminals, remote desktop, password fields and administrator windows.	Не працює в терміналах, віддаленому робочому столі, полях пароля та вікнах адміністратора.	No funciona en terminales, escritorio remoto, campos de contraseña ni ventanas de administrador.	Funktioniert nicht in Terminals, Remotedesktop, Passwortfeldern und Administratorfenstern.	Não funciona em terminais, área de trabalho remota, campos de senha e janelas de administrador.	在终端、远程桌面、密码框和管理员窗口中不起作用。
+Выходов звука нет	No sound outputs	Виходів звуку немає	No hay salidas de sonido	Keine Tonausgaben	Nenhuma saída de som	没有声音输出
+другого выхода нет	no other output	іншого виходу немає	no hay otra salida	keine andere Ausgabe	nenhuma outra saída	没有其他输出
+нет выхода	no output	немає виходу	sin salida	keine Ausgabe	sem saída	无输出
+Не удалось сменить вывод звука	Couldn't switch the sound output	Не вдалося змінити виведення звуку	No se pudo cambiar la salida de sonido	Tonausgabe konnte nicht gewechselt werden	Não foi possível trocar a saída de som	无法切换声音输出
+Откройте «Параметры → Звук»	Open “Settings → Sound”	Відкрийте «Параметри → Звук»	Abre «Configuración → Sonido»	Öffnen Sie „Einstellungen → Sound“	Abra «Configurações → Som»	请打开“设置 → 声音”
+теперь звук здесь	sound plays here now	тепер звук тут	ahora el sonido sale aquí	Ton jetzt hier	agora o som sai aqui	现在从这里播放
+Параметры звука…	Sound settings…	Параметри звуку…	Configuración de sonido…	Soundeinstellungen…	Configurações de som…	声音设置…
+Пауза музыки	Pause music	Пауза музики	Pausar música	Musik pausieren	Pausar música	暂停音乐
+1,5 ч	1.5 h	1,5 год	1,5 h	1,5 Std.	1,5 h	1.5 小时
+Сейчас ничего не играет	Nothing is playing	Зараз нічого не грає	No suena nada	Gerade läuft nichts	Nada está tocando	当前没有播放
+Таймер до конца трека ждёт, пока играет музыка	“Till the track ends” needs music playing	Таймер до кінця треку чекає, поки грає музика	«Hasta el final de la pista» necesita música sonando	„Bis zum Titelende“ braucht laufende Musik	«Até o fim da faixa» precisa de música tocando	“到曲目结束”需要正在播放音乐
+Через минуту компьютер уснёт	The computer will sleep in a minute	За хвилину комп'ютер засне	El ordenador se suspenderá en un minuto	Der Computer wechselt in einer Minute in den Energiesparmodus	O computador vai suspender em um minuto	电脑将在一分钟后睡眠
+Через минуту компьютер выключится	The computer will shut down in a minute	За хвилину комп'ютер вимкнеться	El ordenador se apagará en un minuto	Der Computer fährt in einer Minute herunter	O computador vai desligar em um minuto	电脑将在一分钟后关机
+Через минуту музыка встанет на паузу	The music will pause in a minute	За хвилину музика стане на паузу	La música se pausará en un minuto	Die Musik pausiert in einer Minute	A música vai pausar em um minuto	音乐将在一分钟后暂停
+Таймер сна	Sleep timer	Таймер сну	Temporizador de apagado	Schlaftimer	Timer de sono	睡眠定时器
++10 мин	+10 min	+10 хв	+10 min	+10 Min.	+10 min	+10 分钟
+Отменить таймер	Cancel timer	Скасувати таймер	Cancelar temporizador	Timer abbrechen	Cancelar timer	取消定时器
+Время вышло	Time's up	Час вийшов	Se acabó el tiempo	Zeit abgelaufen	O tempo acabou	时间到了
+Музыка на паузе	Music paused	Музика на паузі	Música en pausa	Musik pausiert	Música pausada	音乐已暂停
+до конца трека	till the track ends	до кінця треку	hasta el final de la pista	bis zum Titelende	até o fim da faixa	直到曲目结束
+Компьютер уснёт, когда кончится трек	The computer will sleep when the track ends	Комп'ютер засне, коли скінчиться трек	El ordenador se suspenderá cuando acabe la pista	Der Computer wechselt in den Energiesparmodus, wenn der Titel endet	O computador vai suspender quando a faixa acabar	曲目结束时电脑将睡眠
+Компьютер выключится, когда кончится трек	The computer will shut down when the track ends	Комп'ютер вимкнеться, коли скінчиться трек	El ordenador se apagará cuando acabe la pista	Der Computer fährt herunter, wenn der Titel endet	O computador vai desligar quando a faixa acabar	曲目结束时电脑将关机
+Музыка встанет на паузу, когда кончится трек	The music will pause when the track ends	Музика стане на паузу, коли скінчиться трек	La música se pausará cuando acabe la pista	Die Musik pausiert, wenn der Titel endet	A música vai pausar quando a faixa acabar	曲目结束时音乐将暂停
+Компьютер уснёт в {0}	The computer will sleep at {0}	Комп'ютер засне о {0}	El ordenador se suspenderá a las {0}	Der Computer wechselt um {0} in den Energiesparmodus	O computador vai suspender às {0}	电脑将在 {0} 睡眠
+Компьютер выключится в {0}	The computer will shut down at {0}	Комп'ютер вимкнеться о {0}	El ordenador se apagará a las {0}	Der Computer fährt um {0} herunter	O computador vai desligar às {0}	电脑将在 {0} 关机
+Музыка встанет на паузу в {0}	The music will pause at {0}	Музика стане на паузу о {0}	La música se pausará a las {0}	Die Musik pausiert um {0}	A música vai pausar às {0}	音乐将在 {0} 暂停
+До конца трека	Till the track ends	До кінця треку	Hasta el final de la pista	Bis zum Titelende	Até o fim da faixa	到曲目结束
+ТАЙМЕР СНА	SLEEP TIMER	ТАЙМЕР СНУ	TEMPORIZADOR DE APAGADO	SCHLAFTIMER	TIMER DE SONO	睡眠定时器
+Остров досчитает в пилюле, а за минуту до конца спросит, не продлить ли.	The island counts down in the pill, and a minute before the end asks whether to give it more time.	Острів відлічуватиме в пігулці, а за хвилину до кінця спитає, чи не подовжити.	La isla cuenta atrás en la píldora y, un minuto antes del final, pregunta si alargarlo.	Die Insel zählt in der Pille herunter und fragt eine Minute vor dem Ende, ob verlängert werden soll.	A ilha faz a contagem na pílula e, um minuto antes do fim, pergunta se quer prolongar.	岛会在胶囊中倒计时，并在结束前一分钟询问是否延长。
+{0} через…	{0} in…	{0} через…	{0} en…	{0} in…	{0} em…	多久后{0}…
+Настроить…	Set up…	Налаштувати…	Configurar…	Einrichten…	Configurar…	设置…
+Доброе утро	Good morning	Доброго ранку	Buenos días	Guten Morgen	Bom dia	早上好
+Глубина края	Edge depth	Глибина краю	Profundidad del borde	Randtiefe	Profundidade da borda	边缘深度
+Сила линзы	Lens strength	Сила лінзи	Fuerza de la lente	Linsenstärke	Força da lente	透镜强度
+Радужный край	Rainbow edge	Веселковий край	Borde irisado	Regenbogenrand	Borda arco-íris	彩虹边缘
+Матовость	Frost	Матовість	Esmerilado	Mattierung	Fosco	磨砂度
+Движение	Motion	Рух	Movimiento	Bewegung	Movimento	动效
+Выкл	Off	Вимк	No	Aus	Desl.	关
+Сдержанно	Subtle	Стримано	Sutil	Dezent	Sutil	克制
+Выразительно	Expressive	Виразно	Expresivo	Lebhaft	Expressivo	生动
+Анимации выключены в параметрах Windows — островок двигается по минимуму	Animations are off in Windows settings — the island moves as little as it can	Анімації вимкнено в параметрах Windows — острівець рухається мінімально	Las animaciones están desactivadas en la configuración de Windows: la isla se mueve lo mínimo	Animationen sind in den Windows-Einstellungen aus – die Insel bewegt sich so wenig wie möglich	As animações estão desativadas nas configurações do Windows — a ilha se move o mínimo	Windows 设置中已关闭动画——灵动岛只做最少的动效
+Напомню {0}, но файл настроек сейчас занят другой программой — сохраню, как только освободится	I'll remind you {0}, but another program is holding the settings file — I'll save it as soon as it's free	Нагадаю {0}, але файл налаштувань зараз зайнятий іншою програмою — збережу, щойно звільниться	Te lo recordaré {0}, pero otro programa tiene ocupado el archivo de ajustes: lo guardaré en cuanto se libere	Ich erinnere dich {0}, aber ein anderes Programm hält die Einstellungsdatei – ich speichere, sobald sie frei ist	Vou lembrar {0}, mas outro programa está usando o arquivo de configurações — salvo assim que ficar livre	将在 {0} 提醒你，但设置文件正被其他程序占用——释放后立即保存
+Будильник не поставлен	Alarm not set	Будильник не встановлено	Alarma no puesta	Wecker nicht gestellt	Alarme não definido	未设置闹钟
+Будильников уже {0} — удалите ненужный в виджете часов	There are already {0} alarms — delete one you don't need in the clock widget	Будильників уже {0} — видаліть зайвий у віджеті годинника	Ya hay {0} alarmas: borra una que no necesites en el widget del reloj	Es gibt schon {0} Wecker – lösche einen überflüssigen im Uhr-Widget	Já existem {0} alarmes — apague um que não precisa no widget do relógio	已有 {0} 个闹钟——请在时钟小组件中删除不需要的
+Высота	Height	Висота	Altura	Höhe	Altura	高度
+Углы	Corners	Кути	Esquinas	Ecken	Cantos	圆角
+Нажатие	Press	Натискання	Pulsación	Drücken	Toque	按压
+Желе	Jelly	Желе	Gelatina	Wackeln	Gelatina	果冻
+Появление содержимого	Content appearing	Поява вмісту	Aparición del contenido	Einblenden des Inhalts	Surgimento do conteúdo	内容出现
+Курсор: ведущая точка	Cursor: leading point	Курсор: провідна точка	Cursor: punto guía	Zeiger: führender Punkt	Cursor: ponto guia	光标：引导点
+Курсор: тело	Cursor: body	Курсор: тіло	Cursor: cuerpo	Zeiger: Körper	Cursor: corpo	光标：主体
+{0} — показать или скрыть	{0} — show or hide	{0} — показати або сховати	{0}: mostrar u ocultar	{0} – ein- oder ausblenden	{0} — mostrar ou ocultar	{0} — 显示或隐藏
+Нагрузка	Load	Навантаження	Carga	Auslastung	Carga	负载
+Сама панель тоже чуть нагружает: для чистых замеров закройте её	The panel itself adds a little load: close it for clean measurements	Сама панель теж трохи навантажує: для чистих вимірів закрийте її	El propio panel añade algo de carga: ciérralo para medir limpio	Das Panel selbst kostet etwas: für saubere Messungen schließen	O próprio painel acrescenta um pouco de carga: feche-o para medir sem interferência	面板本身也会带来少量负载：要准确测量请关闭它
+Пружины	Springs	Пружини	Muelles	Federn	Molas	弹簧
+отклик	response	відгук	respuesta	Ansprechzeit	resposta	响应
+затухание	damping	загасання	amortiguación	Dämpfung	amortecimento	阻尼
+{0:0.00} с	{0:0.00} s	{0:0.00} с	{0:0.00} s	{0:0.00} s	{0:0.00} s	{0:0.00} 秒
+Стекло	Glass	Скло	Cristal	Glas	Vidro	玻璃
+Края стекла видны в оформлении «Жидкое стекло»	The glass edges show in the Liquid glass look	Краї скла видно в оформленні «Рідке скло»	Los bordes del cristal se ven con el estilo Cristal líquido	Die Glaskanten sieht man im Stil „Flüssiges Glas“	As bordas do vidro aparecem no visual Vidro líquido	玻璃边缘在“液态玻璃”外观中可见
+Хвост в движении	Trail in motion	Хвіст у русі	Estela en movimiento	Nachziehen in Bewegung	Rastro em movimento	运动拖尾
+Радуга в движении	Rainbow in motion	Веселка в русі	Arcoíris en movimiento	Regenbogen in Bewegung	Arco-íris em movimento	运动彩虹
+Скопировать значения	Copy values	Скопіювати значення	Copiar valores	Werte kopieren	Copiar valores	复制数值
+Отладка островка	Island debugging	Налагодження острівця	Depuración de la isla	Insel-Debugging	Depuração da ilha	灵动岛调试
+Кадры островка: покой	Island frames: at rest	Кадри острівця: спокій	Fotogramas de la isla: en reposo	Bilder der Insel: Ruhe	Quadros da ilha: em repouso	灵动岛帧：静止
+Кадры островка: {0:0} в секунду	Island frames: {0:0} per second	Кадри острівця: {0:0} на секунду	Fotogramas de la isla: {0:0} por segundo	Bilder der Insel: {0:0} pro Sekunde	Quadros da ilha: {0:0} por segundo	灵动岛帧：每秒 {0:0}
+Время кадра: {0:0.0} мс, худшее {1:0.0} мс	Frame time: {0:0.0} ms, worst {1:0.0} ms	Час кадру: {0:0.0} мс, найгірший {1:0.0} мс	Tiempo de fotograma: {0:0.0} ms, peor {1:0.0} ms	Bildzeit: {0:0.0} ms, schlechteste {1:0.0} ms	Tempo de quadro: {0:0.0} ms, pior {1:0.0} ms	帧时间：{0:0.0} 毫秒，最差 {1:0.0} 毫秒
+Наша работа за кадр: {0:0.00} мс	Our work per frame: {0:0.00} ms	Наша робота за кадр: {0:0.00} мс	Nuestro trabajo por fotograma: {0:0.00} ms	Unsere Arbeit pro Bild: {0:0.00} ms	Nosso trabalho por quadro: {0:0.00} ms	每帧我们的工作：{0:0.00} 毫秒
+Процессор: {0:0.0}% одного ядра, {1:0.00}% всего	CPU: {0:0.0}% of one core, {1:0.00}% overall	Процесор: {0:0.0}% одного ядра, {1:0.00}% усього	CPU: {0:0.0}% de un núcleo, {1:0.00}% en total	CPU: {0:0.0} % eines Kerns, {1:0.00} % gesamt	CPU: {0:0.0}% de um núcleo, {1:0.00}% no total	CPU：单核 {0:0.0}%，总计 {1:0.00}%
+Видеокарта: нет данных	GPU: no data	Відеокарта: немає даних	GPU: sin datos	GPU: keine Daten	GPU: sem dados	GPU：无数据
+Видеокарта: {0:0.0}%	GPU: {0:0.0}%	Відеокарта: {0:0.0}%	GPU: {0:0.0}%	GPU: {0:0.0} %	GPU: {0:0.0}%	GPU：{0:0.0}%
+Память: {0} МБ своей, {1} МБ в работе, {2} МБ у .NET	Memory: {0} MB private, {1} MB working set, {2} MB .NET	Пам'ять: {0} МБ власної, {1} МБ у роботі, {2} МБ у .NET	Memoria: {0} MB privada, {1} MB en uso, {2} MB de .NET	Speicher: {0} MB privat, {1} MB in Gebrauch, {2} MB .NET	Memória: {0} MB privada, {1} MB em uso, {2} MB do .NET	内存：私有 {0} MB，工作集 {1} MB，.NET {2} MB
+Выбрать плеер	Choose the player	Вибрати плеєр	Elegir el reproductor	Player wählen	Escolher o player	选择播放器
+{0} · играет	{0} · playing	{0} · грає	{0} · sonando	{0} · spielt	{0} · tocando	{0} · 正在播放
+Открыть плеер	Open the player	Відкрити плеєр	Abrir el reproductor	Player öffnen	Abrir o player	打开播放器
+Плеер	Player	Плеєр	Reproductor	Player	Player	播放器
+Окно плеера не найдено	The player's window wasn't found	Вікно плеєра не знайдено	No se encontró la ventana del reproductor	Das Player-Fenster wurde nicht gefunden	A janela do player não foi encontrada	未找到播放器窗口

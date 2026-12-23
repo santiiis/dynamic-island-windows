@@ -29,6 +29,8 @@ public partial class MainWindow
         "worldclock" => WorldClockBig(body),
         "photos" => PhotosWidget(body, wash, big: true),
         "launcher" => LauncherWidget(body, 30),
+        "calc" => CalcWidget(body),
+        "folder" => FolderWidget(body, WidgetSize.Grand, open: true),
         "countdown" => CountdownEditor(body, wash),
         _ => BuildWidget(id, body, wash),
     };
@@ -303,7 +305,7 @@ public partial class MainWindow
         {
             var now = DateTime.Now;
             var items = _calendar.Upcoming(7).Where(e => e.AllDay || e.Start > now.AddMinutes(-5)).Take(8).ToList();
-            var key = string.Join("|", items.Select(e => e.Title + e.Start.Ticks));
+            var key = now.Date.Ticks + "|" + string.Join("|", items.Select(e => e.Title + e.Start.Ticks));
             if (key == last) return;
             last = key;
             list.Children.Clear();
@@ -374,8 +376,8 @@ public partial class MainWindow
             presets.Children.Add(p);
         }
         var pauseIcon = Glyph("", 14);
-        var pause = WKey(pauseIcon, new SolidColorBrush(Color.FromArgb(0x50, accent.R, accent.G, accent.B)), null, () => { if (_timer.Running) _timer.Pause(); else if (_timer.Active) _timer.Start(); }, 46, 46, name: L.T("Пауза"));
-        var reset = WKey(Glyph("\uE72C", 14), null, null, () => _timer.Reset(), 46, 46, name: L.T("Сбросить"));
+        var pause = WKey(pauseIcon, new SolidColorBrush(Color.FromArgb(0x50, accent.R, accent.G, accent.B)), null, () => { if (_timer.Running) _timer.Pause(); else if (_timer.Active) { _timer.Start(); PomodoroFocusOn(); } }, 46, 46, name: L.T("Пауза"));
+        var reset = WKey(Glyph("\uE72C", 14), null, null, () => { _timer.Reset(); PomodoroFocusOff(); }, 46, 46, name: L.T("Сбросить"));
         reset.Margin = new Thickness(0, 0, 12, 0);
         var buttons = Row(reset, pause); buttons.HorizontalAlignment = HorizontalAlignment.Center; buttons.Margin = new Thickness(0, 10, 0, 0);
         var s = new StackPanel(); s.Children.Add(Caption("", L.T("Таймер"), new SolidColorBrush(accent))); s.Children.Add(ring); s.Children.Add(buttons); s.Children.Add(presets);

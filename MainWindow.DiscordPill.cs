@@ -116,7 +116,7 @@ public partial class MainWindow
         // (the island is centred in its window, and the window's width doesn't change: nothing here moves by a
         // fraction of a pixel from frame to frame, so "is there room" gets one answer for the whole opening)
         double final = (_mode == Mode.Compact ? Island.ActualWidth : Math.Max(_w.Target, 1)) * UiScale;
-        double x = Math.Round(Root.ActualWidth / 2 + final / 2) + 10 + skip;
+        double x = Math.Round(Root.ActualWidth / 2 + final / 2) + 10 + skip + SplitTaken;
         if (x + size.Width > Root.ActualWidth - 4) return false;
         double pillH = 36 * UiScale;
         Canvas.SetLeft(e, x);

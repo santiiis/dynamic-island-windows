@@ -10,7 +10,7 @@ public partial class MainWindow
 {
     private void RenderWidgetsPage()
     {
-        WidgetsPage.Children.Clear();
+        WidgetsList.Children.Clear();
         TextBlock Cap(string text) { var t = new TextBlock { Text = SentenceCase(text) }; t.Style = (Style)FindResource("Caption"); return t; }
 
         // the theme, with a row of switches under it
@@ -55,7 +55,7 @@ public partial class MainWindow
         ts.Children.Add(SliderRow(L.T("Размытие"), 12, 60, 1, v => $"{v:0} px", _settings.GlassBlur,
             v => _settings.GlassBlur = v, () => { _wallpaper.BlurPx = _settings.GlassBlur; _wallpaper.Rebuild(); }));
         themeTile.Child = ts;
-        WidgetsPage.Children.Add(themeTile);
+        WidgetsList.Children.Add(themeTile);
 
         // every widget as a chip: lit = on the desktop
         var listTile = new Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(0, 0, 0, 10) };
@@ -88,7 +88,7 @@ public partial class MainWindow
         }
         ls.Children.Add(chips);
         listTile.Child = ls;
-        WidgetsPage.Children.Add(listTile);
+        WidgetsList.Children.Add(listTile);
 
         // ready-made sets, one click each
         var setsTile = new Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(0, 0, 0, 10) };
@@ -97,7 +97,7 @@ public partial class MainWindow
         var cards = WidgetSetCards(true); ((FrameworkElement)cards).Margin = new Thickness(0, 10, 0, 0);
         sets.Children.Add(cards);
         setsTile.Child = sets;
-        WidgetsPage.Children.Add(setsTile);
+        WidgetsList.Children.Add(setsTile);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         var edit = new Button { Style = (Style)FindResource("AccentPill"), Content = L.T("Галерея и расположение…"), Margin = new Thickness(0, 0, 8, 0) };
@@ -111,7 +111,7 @@ public partial class MainWindow
             ShowToast("\uE7A7", L.F("Убрано виджетов: {0}", was.Count), L.T("Нажмите, чтобы вернуть"), () => { AddWidgetSet([.. was]); RenderWidgetsPage(); }, ms: 6000);
         };
         buttons.Children.Add(edit); buttons.Children.Add(clear);
-        WidgetsPage.Children.Add(buttons);
+        WidgetsList.Children.Add(buttons);
         Remeasure();
     }
 }

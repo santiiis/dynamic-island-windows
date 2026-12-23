@@ -155,6 +155,7 @@ public sealed class NotificationStack : StackPanel
     public void ClearAll()
     {
         var gone = _cards.ToList();
+        _drag = null;
         _cards.Clear();
         _list.Children.Clear();
         _pinned = false;
@@ -234,6 +235,8 @@ public sealed class NotificationStack : StackPanel
         root.MouseMove += (_, e) => MoveDrag(card, e);
         root.MouseLeftButtonUp += (_, e) => Up(card, e);
         root.LostMouseCapture += (_, _) => { if (_drag?.Card == card && _drag.Value.Axis == 'x') Release(card); };
+        // pressed and taken off the card before it moved far enough to be a swipe: no gesture left hanging
+        root.MouseLeave += (_, _) => { if (_drag?.Card == card && _drag.Value.Axis != 'x') _drag = null; };
         return card;
     }
 
@@ -377,6 +380,7 @@ public sealed class NotificationStack : StackPanel
 
     private void Remove(Card c, bool report)
     {
+        if (_drag?.Card == c) { _drag = null; if (c.Root.IsMouseCaptured) c.Root.ReleaseMouseCapture(); }
         _cards.Remove(c);
         _list.Children.Remove(c.Root);
         if (report) Dismissed?.Invoke(c.Item);
@@ -397,7 +401,9 @@ public sealed class NotificationStack : StackPanel
 
     private void Down(Card c, MouseButtonEventArgs e)
     {
-        if (_drag != null || c.Leaving) return;
+        // a new press: a gesture still held is one whose end never came (the window lost the mouse); it ends now
+        if (_drag is { } stale) { if (stale.Axis == 'x') Release(stale.Card); else _drag = null; }
+        if (c.Leaving) return;
         var laid = _cards.Where(k => !k.Leaving).ToList();
         if (!Expanded && laid.IndexOf(c) > 0) return;
         _swallowClick = false;
@@ -431,8 +437,8 @@ public sealed class NotificationStack : StackPanel
         if (d.Axis == 'x') { Release(c); return; }
         _drag = null;
         if (d.Axis == 'y' || e == null) return;
-        // a plain click: folded, it fans the stack out; open, it does what the notification did
-        if (!Expanded) { _pinned = true; Relayout(); return; }
+        // a plain click: folded, it fans the stack out; open (or the only card), it does what the notification did
+        if (!Expanded && Count > 1) { _pinned = true; Relayout(); return; }
         if (_swallowClick) return;
         Dismiss(c, 1, 0);
         try { c.Item.Open?.Invoke(); }
