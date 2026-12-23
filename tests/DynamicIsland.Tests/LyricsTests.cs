@@ -259,6 +259,71 @@ public class TitleCleaningTests
         Assert.All(lyrics.Lines, l => Assert.Equal(TimeSpan.Zero, l.Time));
         Assert.Equal(["Oh oh oh", "Make it count"], lyrics.Lines.Select(l => l.Text));
     }
+
+    [Theory]
+    [InlineData("Artist", "Song (Slowed + Reverb)", "Artist", "Song")]
+    [InlineData("Artist", "Song (Sped Up)", "Artist", "Song")]
+    [InlineData("Artist", "Song [Deluxe Edition]", "Artist", "Song")]
+    [InlineData("Artist", "Song (Acoustic Version)", "Artist", "Song")]
+    [InlineData("Artist", "Song - Live", "Artist", "Song")]
+    [InlineData("Artist", "Song - Radio Edit", "Artist", "Song")]
+    public void CleansExtendedNoiseTags(string artist, string title, string wantArtist, string wantTitle)
+    {
+        var (a, t) = DynamicIsland.Services.LyricsService.Clean(artist, title);
+        Assert.Equal(wantArtist, a);
+        Assert.Equal(wantTitle, t);
+    }
+
+    [Fact]
+    public void MultiPassPrefersSyncedWithin3sThen10sThenPlainThenOtherVersion()
+    {
+        // Synced <= 3 s beats plain exact and synced 8 s
+        var set1 = new List<DynamicIsland.Services.LyricsCandidate>
+        {
+            new(200, Synced: false, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+            new(208, Synced: true, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+            new(202.5, Synced: true, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+            new(200, Synced: true, Plain: true, Instrumental: false, Artist: "Other", Title: "T"),
+        };
+        Assert.Equal((2, 0), DynamicIsland.Services.LyricsService.PickBestMultiPass(set1, 200, "A", "T"));
+
+        // Synced <= 10 s beats plain exact
+        var set2 = new List<DynamicIsland.Services.LyricsCandidate>
+        {
+            new(200, Synced: false, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+            new(209, Synced: true, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+        };
+        Assert.Equal((1, 1), DynamicIsland.Services.LyricsService.PickBestMultiPass(set2, 200, "A", "T"));
+
+        // Plain <= 3 s beats fallback synced at +40 s
+        var set3 = new List<DynamicIsland.Services.LyricsCandidate>
+        {
+            new(240, Synced: true, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+            new(201, Synced: false, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+        };
+        Assert.Equal((1, 2), DynamicIsland.Services.LyricsService.PickBestMultiPass(set3, 200, "A", "T"));
+
+        // Only distant duration: returns tier 4 fallback (same artist only)
+        var set4 = new List<DynamicIsland.Services.LyricsCandidate>
+        {
+            new(200, Synced: true, Plain: true, Instrumental: false, Artist: "Other", Title: "T"),
+            new(250, Synced: true, Plain: true, Instrumental: false, Artist: "A", Title: "T"),
+        };
+        Assert.Equal((1, 4), DynamicIsland.Services.LyricsService.PickBestMultiPass(set4, 200, "A", "T"));
+
+        // Never returns another artist
+        Assert.Equal((-1, int.MaxValue), DynamicIsland.Services.LyricsService.PickBestMultiPass([set4[0]], 200, "A", "T"));
+    }
+
+    [Fact]
+    public void EstimateLineIndexAdvancesWithSongProgress()
+    {
+        Assert.Equal(-1, DynamicIsland.Services.LyricsService.EstimateLineIndex(0, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(100)));
+        Assert.Equal(0, DynamicIsland.Services.LyricsService.EstimateLineIndex(10, TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(100)));
+        Assert.Equal(0, DynamicIsland.Services.LyricsService.EstimateLineIndex(10, TimeSpan.FromSeconds(50), TimeSpan.Zero));
+        Assert.Equal(5, DynamicIsland.Services.LyricsService.EstimateLineIndex(10, TimeSpan.FromSeconds(50), TimeSpan.FromSeconds(100)));
+        Assert.Equal(9, DynamicIsland.Services.LyricsService.EstimateLineIndex(10, TimeSpan.FromSeconds(150), TimeSpan.FromSeconds(100)));
+    }
 }
 
 public class KaraokeTimingTests

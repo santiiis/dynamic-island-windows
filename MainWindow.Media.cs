@@ -489,22 +489,29 @@ public partial class MainWindow
         var at = LyricsPosition();
         int index;
         if (lyrics.Synced) index = LyricsService.LineAt(lines, at + TimeSpan.FromMilliseconds(200));
-        else
-        {
-            double frac = m.Duration > TimeSpan.Zero ? at.TotalSeconds / m.Duration.TotalSeconds : 0;
-            index = Math.Clamp((int)(frac * lines.Count), 0, lines.Count - 1);
-        }
+        else index = LyricsService.EstimateLineIndex(lines.Count, at, m.Duration);
 
-        if (lyrics.Synced) Karaoke.Sync(at, m.IsPlaying);
+        if (index >= 0 && lines[index].Text.Length > 0) Karaoke.Sync(at, m.IsPlaying);
         if (index == _lyricIndex) return;
         bool forward = index > _lyricIndex && _lyricIndex != int.MinValue;
         _lyricIndex = index;
 
         // the folded island: the new line springs in, and the island springs to its width at that very moment
-        if (lyrics.Synced && index >= 0 && lines[index].Text.Length > 0)
+        if (index >= 0 && lines[index].Text.Length > 0)
         {
-            var next = index + 1 < lines.Count ? lines[index + 1].Time : lines[index].Time + TimeSpan.FromSeconds(4);
-            Karaoke.SetLine(lines[index].Text, lines[index].Time, next);
+            TimeSpan start, next;
+            if (lyrics.Synced)
+            {
+                start = lines[index].Time;
+                next = index + 1 < lines.Count ? lines[index + 1].Time : start + TimeSpan.FromSeconds(4);
+            }
+            else
+            {
+                double stepSec = m.Duration > TimeSpan.Zero ? Math.Max(1.0, m.Duration.TotalSeconds / lines.Count) : 4.0;
+                start = TimeSpan.FromSeconds(stepSec * index);
+                next = start + TimeSpan.FromSeconds(stepSec);
+            }
+            Karaoke.SetLine(lines[index].Text, start, next);
             if (Karaoke.IsVisible && _mode == Mode.Compact && !_hidden && !_editMode)
             {
                 CompactView.InvalidateMeasure();   // the line's new width counts now, not after the next layout pass

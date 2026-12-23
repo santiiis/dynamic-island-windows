@@ -68,32 +68,45 @@ public sealed partial class LyricsService
                 if (doc != null) result = FromRecord(doc.RootElement);
             }
 
-            // 2) search: by artist and title, then as free text; only results within ±2 s of this track
-            //    If none fits within ±2 s, remember the best same-artist & same-title match as unsynced fallback.
+            // 2) multi-pass search: clean noise, collect same-artist candidates, prefer synced with smallest duration diff
+            //    (<= 3 s first, then <= 10 s), then plain same-artist, then other-version fallback (never another artist).
             if (result == null)
             {
                 var mainArtist = MainArtist(artist);
-                foreach (var url in new[]
+                var urls = new[]
                 {
                     mainArtist.Length > 0 ? $"https://lrclib.net/api/search?track_name={E(title)}&artist_name={E(mainArtist)}" : null,
                     $"https://lrclib.net/api/search?q={E((mainArtist + " " + title).Trim())}",
                     // by the title alone: players like VK spell the artist differently from LRCLIB ("Артист feat. X",
-                    // Latin vs Cyrillic); taken only with the same length and an artist that still matches
+                    // Latin vs Cyrillic); taken only when the artist still matches
                     mainArtist.Length > 0 && duration > TimeSpan.Zero ? $"https://lrclib.net/api/search?track_name={E(title)}" : null,
-                })
+                };
+
+                var bestTier = int.MaxValue;
+                foreach (var url in urls)
                 {
-                    if (url == null || result != null) continue;
+                    if (url == null || result != null && bestTier == 0) continue;
                     using var doc = await TryGetJsonAsync(url);
                     if (doc == null || doc.RootElement.ValueKind != JsonValueKind.Array) continue;
                     var items = doc.RootElement.EnumerateArray().ToList();
                     var candidates = items.Select(ToCandidate).ToList();
-                    bool titleOnly = !url.Contains("artist_name=") && !url.Contains("?q=");
-                    int best = PickBest(candidates, duration.TotalSeconds, titleOnly ? mainArtist : null);
-                    if (best >= 0) result = FromRecord(items[best]);
-                    else if (otherVersion == null && mainArtist.Length > 0)
+
+                    if (mainArtist.Length > 0)
                     {
-                        int alt = PickOtherVersion(candidates, duration.TotalSeconds, mainArtist, title);
-                        if (alt >= 0) otherVersion = AsUnsyncedOtherVersion(items[alt]);
+                        var (idx, tier) = PickBestMultiPass(candidates, duration.TotalSeconds, mainArtist, title);
+                        if (idx >= 0 && tier < bestTier)
+                        {
+                            bestTier = tier;
+                            // tier 0..3 = exact/close match (synced <=3s, synced <=10s, plain <=3s, plain <=10s)
+                            // tier 4 = other version fallback (unsynced, flagged OtherVersion = true)
+                            if (tier <= 3) result = FromRecord(items[idx]);
+                            else otherVersion = AsUnsyncedOtherVersion(items[idx]);
+                        }
+                    }
+                    else
+                    {
+                        int best = PickBest(candidates, duration.TotalSeconds, null);
+                        if (best >= 0) { result = FromRecord(items[best]); bestTier = 0; }
                     }
                 }
             }
@@ -154,6 +167,67 @@ public sealed partial class LyricsService
             }
         }
         return best;
+    }
+
+    /// <summary>
+    /// Multi-pass ranking for the same artist (never returns another artist):
+    /// tier 0: synced, diff &lt;= 3 s
+    /// tier 1: synced, diff &lt;= 10 s
+    /// tier 2: plain, diff &lt;= 3 s
+    /// tier 3: plain, diff &lt;= 10 s
+    /// tier 4: other version fallback (same artist &amp; title, any duration)
+    /// Non-variant tracks (not remix/cover/karaoke/instrumental) always beat variants within the same tier.
+    /// </summary>
+    public static (int Index, int Tier) PickBestMultiPass(IReadOnlyList<LyricsCandidate> items, double duration, string artist, string title)
+    {
+        if (string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(title)) return (-1, int.MaxValue);
+        bool wantVariant = VariantWord().IsMatch(title);
+        int bestIdx = -1, bestTier = int.MaxValue, bestVariantPenalty = int.MaxValue;
+        double bestDiff = double.PositiveInfinity;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            var c = items[i];
+            if (!SameArtist(c.Artist, artist)) continue;
+            bool exactTitle = SameTitle(c.Title, title);
+            if (!exactTitle) continue;
+
+            bool hasWords = c.Synced || c.Plain;
+            if (!hasWords && !c.Instrumental) continue;
+
+            double diff = duration > 0 && c.Duration > 0 ? Math.Abs(c.Duration - duration) : double.NaN;
+            bool hasDiff = !double.IsNaN(diff);
+            int tier;
+            if (c.Synced && (!hasDiff || diff <= 3)) tier = 0;
+            else if (c.Synced && diff <= 10) tier = 1;
+            else if (c.Plain && (!hasDiff || diff <= 3)) tier = 2;
+            else if (c.Plain && diff <= 10) tier = 3;
+            else if (hasWords || c.Instrumental) tier = 4;
+            else continue;
+
+            int variantPenalty = (!wantVariant && (c.Instrumental || VariantWord().IsMatch(c.Title))) ? 1 : 0;
+            double cmpDiff = hasDiff ? diff : double.MaxValue;
+
+            if (tier < bestTier
+                || (tier == bestTier && variantPenalty < bestVariantPenalty)
+                || (tier == bestTier && variantPenalty == bestVariantPenalty && cmpDiff < bestDiff))
+            {
+                bestIdx = i;
+                bestTier = tier;
+                bestVariantPenalty = variantPenalty;
+                bestDiff = cmpDiff;
+            }
+        }
+        return (bestIdx, bestTier);
+    }
+
+    /// <summary>Estimates the active line index for unsynced or fallback lyrics from playback progress and duration.</summary>
+    public static int EstimateLineIndex(int lineCount, TimeSpan position, TimeSpan duration)
+    {
+        if (lineCount <= 0) return -1;
+        if (duration <= TimeSpan.Zero) return 0;
+        double frac = Math.Clamp(position.TotalSeconds / duration.TotalSeconds, 0, 1);
+        return Math.Clamp((int)(frac * lineCount), 0, lineCount - 1);
     }
 
     public static bool SameTitle(string a, string b)
@@ -384,7 +458,7 @@ public sealed partial class LyricsService
     [GeneratedRegex(@"^\s*\[offset:\s*([+-]?\d+)\s*\]", RegexOptions.IgnoreCase)]
     private static partial Regex OffsetTag();
 
-    [GeneratedRegex(@"\s*[\(\[][^\)\]]*(official|video|audio|lyric|clip|клип|visuali[sz]er|remaster|\bmv\b|\bhd\b|4k)[^\)\]]*[\)\]]",
+    [GeneratedRegex(@"\s*[\(\[][^\)\]]*(official|video|audio|lyric|clip|клип|visuali[sz]er|remaster|slowed|sped\s*up|reverb|nightcore|acoustic|\blive\b|version|edition|deluxe|radio\s*edit|\bmv\b|\bhd\b|4k)[^\)\]]*[\)\]]",
         RegexOptions.IgnoreCase)]
     private static partial Regex Junk();
 
@@ -400,8 +474,11 @@ public sealed partial class LyricsService
     [GeneratedRegex(@"\s*[\(\[](?:feat\.?|ft\.?|featuring|при уч\.)\s[^\)\]]*[\)\]]", RegexOptions.IgnoreCase)]
     private static partial Regex Featuring();
 
-    [GeneratedRegex(@"\s+-\s+[^-]*(remaster|live|version|edit|mix|mono|stereo|acoustic|demo)[^-]*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\s+-\s+[^-]*(remaster|live|version|edit|mix|mono|stereo|acoustic|demo|slowed|sped\s*up|reverb|edition|deluxe|radio)[^-]*$", RegexOptions.IgnoreCase)]
     private static partial Regex VersionSuffix();
+
+    [GeneratedRegex(@"\b(remix|cover|karaoke|instrumental|tribute|parody)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex VariantWord();
 
     [GeneratedRegex(@"\s+(?:feat\.?|ft\.?|featuring|x|&)\s+|,\s*", RegexOptions.IgnoreCase)]
     private static partial Regex MainArtistSplit();
