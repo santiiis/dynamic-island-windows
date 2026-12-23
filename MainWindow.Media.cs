@@ -487,16 +487,33 @@ public partial class MainWindow
 
         var lines = lyrics.Lines;
         var at = LyricsPosition();
-        int index;
-        if (lyrics.Synced) index = LyricsService.LineAt(lines, at + TimeSpan.FromMilliseconds(200));
-        else index = LyricsService.EstimateLineIndex(lines.Count, at, m.Duration);
+        // Synced .lrc keeps exact timestamp + browser lead + 200 ms lookahead;
+        // unsynced/fallback uses the unshifted playback position so it never runs ahead of the song or panel.
+        var effectiveAt = lyrics.Synced
+            ? at
+            : TimeSpan.FromMilliseconds(Math.Max(0, at.TotalMilliseconds - PlaybackClock.SourceLeadMs(m.AppId)));
+        int index = lyrics.Synced
+            ? LyricsService.LineAt(lines, at + TimeSpan.FromMilliseconds(200))
+            : LyricsService.EstimateLineIndex(lines.Count, effectiveAt, m.Duration);
 
-        if (index >= 0 && lines[index].Text.Length > 0) Karaoke.Sync(at, m.IsPlaying);
-        if (index == _lyricIndex) return;
+        if (index == _lyricIndex)
+        {
+            if (index >= 0 && lines[index].Text.Length > 0) Karaoke.Sync(effectiveAt, m.IsPlaying);
+            return;
+        }
+
         bool forward = index > _lyricIndex && _lyricIndex != int.MinValue;
         _lyricIndex = index;
 
-        // the folded island: the new line springs in, and the island springs to its width at that very moment
+        string Line(int i) => i >= 0 && i < lines.Count ? (lines[i].Text.Length > 0 ? lines[i].Text : "♪") : "";
+
+        // Update expanded panel text first so panel and compact pill always hold the exact same index and line.
+        LyricPrev.Text = Line(index - 1);
+        LyricCur.Text = index < 0 ? "♪" : Line(index);
+        LyricNext.Text = Line(index + 1);
+        LyricNext2.Text = Line(index + 2);
+
+        // Update compact pill with the exact same line index and matching time span.
         if (index >= 0 && lines[index].Text.Length > 0)
         {
             TimeSpan start, next;
@@ -507,11 +524,10 @@ public partial class MainWindow
             }
             else
             {
-                double stepSec = m.Duration > TimeSpan.Zero ? Math.Max(1.0, m.Duration.TotalSeconds / lines.Count) : 4.0;
-                start = TimeSpan.FromSeconds(stepSec * index);
-                next = start + TimeSpan.FromSeconds(stepSec);
+                (start, next) = LyricsService.EstimatedLineSpan(lines.Count, index, m.Duration);
             }
             Karaoke.SetLine(lines[index].Text, start, next);
+            Karaoke.Sync(effectiveAt, m.IsPlaying);
             if (Karaoke.IsVisible && _mode == Mode.Compact && !_hidden && !_editMode)
             {
                 CompactView.InvalidateMeasure();   // the line's new width counts now, not after the next layout pass
@@ -520,13 +536,6 @@ public partial class MainWindow
                 Kick(0.7);
             }
         }
-
-        string Line(int i) => i >= 0 && i < lines.Count ? (lines[i].Text.Length > 0 ? lines[i].Text : "♪") : "";
-
-        LyricPrev.Text = Line(index - 1);
-        LyricCur.Text = index < 0 ? "♪" : Line(index);
-        LyricNext.Text = Line(index + 1);
-        LyricNext2.Text = Line(index + 2);
 
         if (forward)
         {

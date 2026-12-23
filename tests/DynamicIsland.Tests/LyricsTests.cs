@@ -324,6 +324,17 @@ public class TitleCleaningTests
         Assert.Equal(5, DynamicIsland.Services.LyricsService.EstimateLineIndex(10, TimeSpan.FromSeconds(50), TimeSpan.FromSeconds(100)));
         Assert.Equal(9, DynamicIsland.Services.LyricsService.EstimateLineIndex(10, TimeSpan.FromSeconds(150), TimeSpan.FromSeconds(100)));
     }
+
+    [Fact]
+    public void EstimatedLineSpanMatchesEstimateLineIndexWithoutDrift()
+    {
+        var dur = TimeSpan.FromSeconds(20);
+        const int lines = 40; // 0.5 s per line: old Math.Max(1.0, ...) drifted ahead
+        var (start, next) = DynamicIsland.Services.LyricsService.EstimatedLineSpan(lines, 10, dur);
+        Assert.Equal(TimeSpan.FromSeconds(5), start);
+        Assert.Equal(TimeSpan.FromSeconds(5.5), next);
+        Assert.Equal(10, DynamicIsland.Services.LyricsService.EstimateLineIndex(lines, start, dur));
+    }
 }
 
 public class KaraokeTimingTests

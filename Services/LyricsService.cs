@@ -230,6 +230,15 @@ public sealed partial class LyricsService
         return Math.Clamp((int)(frac * lineCount), 0, lineCount - 1);
     }
 
+    /// <summary>Returns the exact [Start, Next) time span matching <see cref="EstimateLineIndex"/> for a given line index.</summary>
+    public static (TimeSpan Start, TimeSpan Next) EstimatedLineSpan(int lineCount, int index, TimeSpan duration)
+    {
+        if (lineCount <= 0 || index < 0 || duration <= TimeSpan.Zero)
+            return (TimeSpan.Zero, TimeSpan.FromSeconds(4));
+        double stepSec = duration.TotalSeconds / lineCount;
+        return (TimeSpan.FromSeconds(stepSec * index), TimeSpan.FromSeconds(stepSec * (index + 1)));
+    }
+
     public static bool SameTitle(string a, string b)
     {
         static string N(string s) => new(s.ToLowerInvariant().Replace('ё', 'е').Where(char.IsLetterOrDigit).ToArray());
