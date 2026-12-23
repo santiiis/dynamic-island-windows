@@ -4018,8 +4018,10 @@ public partial class MainWindow : Window
     {
         Root.Clip = null;
         Root.ClipToBounds = false;
-        ShadowHost.Clip = null;
-        ShadowHost.ClipToBounds = false;
+        // Restore full shadow when leaving Compact/strip clip; never overwrite ShadowHost.Clip (ShapeChanged owns the EvenOdd cutout).
+        IslandShadow.BlurRadius = 34;
+        IslandShadow.ShadowDepth = 6;
+        IslandShadow.Opacity = 0.38;
     }
 
     private void ApplyTopStripClip()
@@ -4027,14 +4029,13 @@ public partial class MainWindow : Window
         if (_mode == Mode.Compact && _settings.ReserveTopSpace && _w.IsSettled && _h.IsSettled)
         {
             double stripH = TopReservedHeightDip;
-            double rootW = Math.Max(ActualWidth, Width > 0 ? Width : 900);
+            double rootW = Math.Max(ActualWidth, Width > 0 ? Width : 900) + 400;
             Root.ClipToBounds = true;
-            Root.Clip = new RectangleGeometry(new Rect(0, 0, rootW, stripH));
-
-            double shW = Math.Max(ShadowHost.Width > 0 ? ShadowHost.Width : 200, 200);
-            double shH = Math.Max(0, stripH - IslandTopMargin);
-            ShadowHost.ClipToBounds = true;
-            ShadowHost.Clip = new RectangleGeometry(new Rect(-160, -IslandTopMargin, shW + 320, shH + IslandTopMargin));
+            Root.Clip = new RectangleGeometry(new Rect(-200, 0, rootW, stripH));
+            // Compact shadow fades out within the 12 DIP headroom before hitting the bottom of the reserved strip.
+            IslandShadow.BlurRadius = 8;
+            IslandShadow.ShadowDepth = 2;
+            IslandShadow.Opacity = 0.26;
         }
         else
         {
