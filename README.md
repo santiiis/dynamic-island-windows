@@ -9,6 +9,7 @@ A Dynamic Island for Windows, based on [Atoll by Fuwni](https://github.com/Fuwni
 - No pop-ups on startup
 - Fixed the faint box behind the island
 - The reserved space now follows the island
+- Better lyrics music search and retry button
 
 ### Install
 Download the setup.exe to install it, or the .zip to run it without installing. The app is not signed, so Windows may show a warning. If you already have an official Atoll installed, this installer replaces it and keeps your existing settings.
@@ -26,6 +27,7 @@ Una isla dinámica para Windows, basada en [Atoll de Fuwni](https://github.com/F
 - Sin avisos al iniciar
 - Corregido el cuadro tenue detrás de la isla
 - La franja ahora sigue a la isla.
+- Mejor búsqueda de letras para musica y botón para reintentar.
 
 ### Instalación
 Descarga el setup.exe para instalarlo, o el .zip para usarlo sin instalar. El programa no está firmado, así que Windows puede mostrar una advertencia. Si ya tienes un Atoll oficial instalado, este instalador lo reemplaza y conserva tus ajustes.
