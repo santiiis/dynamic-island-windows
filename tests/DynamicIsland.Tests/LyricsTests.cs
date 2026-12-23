@@ -220,6 +220,45 @@ public class TitleCleaningTests
         Assert.Equal(-1, DynamicIsland.Services.LyricsService.PickBest(items, 200, "Сплин"));
         Assert.Equal(0, DynamicIsland.Services.LyricsService.PickBest(items, 200));
     }
+
+    [Theory]
+    [InlineData("Big Time Rush", "big time rush!", true)]
+    [InlineData("Ёлка", "Елка", true)]
+    [InlineData("Big Time Rush", "Big Time Rush (Theme)", false)]
+    [InlineData("", "Big Time Rush", false)]
+    public void ComparesTitles(string a, string b, bool same) =>
+        Assert.Equal(same, DynamicIsland.Services.LyricsService.SameTitle(a, b));
+
+    [Fact]
+    public void PickOtherVersionMatchesSameArtistAndTitleOnly_PrefersClosestLyrics()
+    {
+        var items = new List<DynamicIsland.Services.LyricsCandidate>
+        {
+            new(205, Synced: true, Plain: true, Instrumental: false, Artist: "Other Artist", Title: "Big Time Rush"),
+            new(198, Synced: true, Plain: true, Instrumental: false, Artist: "Big Time Rush", Title: "Big Time Rush (Theme)"),
+            new(293, Synced: true, Plain: true, Instrumental: false, Artist: "Big Time Rush", Title: "Big Time Rush"),
+            new(198, Synced: false, Plain: false, Instrumental: true, Artist: "Big Time Rush", Title: "Big Time Rush"),
+            new(198, Synced: true, Plain: true, Instrumental: false, Artist: "Big Time Rush", Title: "Big Time Rush"),
+        };
+        // Closest duration (198 s vs 205 s) with same artist and exact title; never Other Artist or Theme
+        Assert.Equal(4, DynamicIsland.Services.LyricsService.PickOtherVersion(items, 205, "Big Time Rush", "Big Time Rush"));
+        // Never returns another artist even when duration matches exactly
+        Assert.Equal(-1, DynamicIsland.Services.LyricsService.PickOtherVersion([items[0]], 205, "Big Time Rush", "Big Time Rush"));
+        // Never returns a different title
+        Assert.Equal(-1, DynamicIsland.Services.LyricsService.PickOtherVersion([items[1]], 198, "Big Time Rush", "Big Time Rush"));
+    }
+
+    [Fact]
+    public void AsUnsyncedOtherVersionStripsTimestampsAndFlagsWarning()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""{"syncedLyrics":"[00:10.00]Oh oh oh\n[00:12.50]Make it count"}""");
+        var lyrics = DynamicIsland.Services.LyricsService.AsUnsyncedOtherVersion(doc.RootElement);
+        Assert.NotNull(lyrics);
+        Assert.False(lyrics!.Synced);
+        Assert.True(lyrics.OtherVersion);
+        Assert.All(lyrics.Lines, l => Assert.Equal(TimeSpan.Zero, l.Time));
+        Assert.Equal(["Oh oh oh", "Make it count"], lyrics.Lines.Select(l => l.Text));
+    }
 }
 
 public class KaraokeTimingTests

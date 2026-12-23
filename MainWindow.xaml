@@ -474,6 +474,9 @@
               <Border Grid.Column="1" Style="{StaticResource Tile}">
                 <Grid>
                   <StackPanel x:Name="LyricsPanel" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="LyricsOtherVersionHint" Text="Puede ser de otra versión"
+                               FontSize="10.5" Foreground="{DynamicResource Fg3}"
+                               Margin="0,0,0,4" Visibility="Collapsed"/>
                     <TextBlock x:Name="LyricPrev" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="LyricCur" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="64" Margin="0,8">
                       <TextBlock.RenderTransform>
@@ -497,6 +500,9 @@
                                Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="LyricsEmptyText" Text="Здесь появятся слова песни" Style="{StaticResource Muted}"
                                TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <Button x:Name="LyricsRetryButton" Style="{StaticResource GhostPill}"
+                            Content="Buscar de nuevo" Padding="12,5" Margin="0,10,0,0"
+                            HorizontalAlignment="Center" Click="LyricsRetry_Click"/>
                   </StackPanel>
                 </Grid>
               </Border>

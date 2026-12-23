@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -381,14 +381,14 @@ public partial class MainWindow
     private double? _lyricsForSeconds;
     private string? _lyricsRetried;
 
-    private async Task LoadLyricsAsync(MediaSnapshot track, string key)
+    private async Task LoadLyricsAsync(MediaSnapshot track, string key, bool forceRefresh = false)
     {
-        await Task.Delay(400); // duration often arrives a moment after the title
+        if (!forceRefresh) await Task.Delay(400); // duration often arrives a moment after the title
         if (key != _lyricsKey) return;
         var duration = _lastMedia?.Duration ?? track.Duration;
         _lyricsForSeconds = duration > TimeSpan.Zero ? duration.TotalSeconds : null;
 
-        var lyrics = await _lyrics.GetAsync(track.Artist, track.Title, duration, _lastMedia?.Album ?? track.Album);
+        var lyrics = await _lyrics.GetAsync(track.Artist, track.Title, duration, _lastMedia?.Album ?? track.Album, forceRefresh);
         if (key != _lyricsKey) return;
 
         _currentLyrics = lyrics;
@@ -398,10 +398,18 @@ public partial class MainWindow
         UpdateLyricLine();
     }
 
+    private void LyricsRetry_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastMedia is not { } track || _lyricsKey.Length == 0) return;
+        LyricsEmptyText.Text = "Buscando letra…";
+        _ = LoadLyricsAsync(track, _lyricsKey, forceRefresh: true);
+    }
+
     private void ShowLyrics(bool show, string emptyText)
     {
         if (LyricsPanel.ContextMenu == null) LyricsPanel.ContextMenu = LyricsShiftMenu();
         LyricsPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        LyricsOtherVersionHint.Visibility = show && _currentLyrics?.OtherVersion == true ? Visibility.Visible : Visibility.Collapsed;
         LyricsEmpty.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         LyricsEmptyText.Text = emptyText;
     }

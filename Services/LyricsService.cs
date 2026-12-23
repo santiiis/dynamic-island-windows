@@ -13,10 +13,11 @@ public sealed record LyricLine(TimeSpan Time, string Text);
 
 /// <param name="Synced">true = each line has a timestamp; false = plain text only.</param>
 /// <param name="Instrumental">The track has no words (LRCLIB says so).</param>
-public sealed record Lyrics(IReadOnlyList<LyricLine> Lines, bool Synced, bool Instrumental = false);
+/// <param name="OtherVersion">true when matched by artist and title with a different duration (unsynced fallback).</param>
+public sealed record Lyrics(IReadOnlyList<LyricLine> Lines, bool Synced, bool Instrumental = false, bool OtherVersion = false);
 
 /// <summary>A search result, reduced to what choosing one needs.</summary>
-public sealed record LyricsCandidate(double Duration, bool Synced, bool Plain, bool Instrumental, string Artist = "");
+public sealed record LyricsCandidate(double Duration, bool Synced, bool Plain, bool Instrumental, string Artist = "", string Title = "");
 
 /// <summary>
 /// Lyrics from LRCLIB (lrclib.net): free, no API key, time-synced LRC. Asked once per track and kept on disk
@@ -39,19 +40,23 @@ public sealed partial class LyricsService
         return http;
     }
 
-    public async Task<Lyrics?> GetAsync(string artist, string title, TimeSpan duration, string album = "")
+    public async Task<Lyrics?> GetAsync(string artist, string title, TimeSpan duration, string album = "", bool forceRefresh = false)
     {
         (artist, title) = Clean(artist, title);
         if (title.Length == 0) return null;
 
         var cacheKey = $"v2|{artist}\n{title}\n{Math.Round(duration.TotalSeconds / 2)}".ToLowerInvariant();
-        if (_cache.TryGetValue(cacheKey, out var cached)) return cached;
-        if (FromDisk(cacheKey) is { } disk) { _cache[cacheKey] = disk.Lyrics; return disk.Lyrics; }
+        if (!forceRefresh)
+        {
+            if (_cache.TryGetValue(cacheKey, out var cached)) return cached;
+            if (FromDisk(cacheKey) is { } disk) { _cache[cacheKey] = disk.Lyrics; return disk.Lyrics; }
+        }
         if (DateTime.Now < _pauseUntil) return null;   // asked to slow down: not now, not cached
 
         try
         {
             Lyrics? result = null;
+            Lyrics? otherVersion = null;
             double seconds = Math.Round(duration.TotalSeconds);
 
             // 1) exact match (artist + title + duration within ±2 s on LRCLIB's side; album helps)
@@ -64,6 +69,7 @@ public sealed partial class LyricsService
             }
 
             // 2) search: by artist and title, then as free text; only results within ±2 s of this track
+            //    If none fits within ±2 s, remember the best same-artist & same-title match as unsynced fallback.
             if (result == null)
             {
                 var mainArtist = MainArtist(artist);
@@ -80,12 +86,19 @@ public sealed partial class LyricsService
                     using var doc = await TryGetJsonAsync(url);
                     if (doc == null || doc.RootElement.ValueKind != JsonValueKind.Array) continue;
                     var items = doc.RootElement.EnumerateArray().ToList();
+                    var candidates = items.Select(ToCandidate).ToList();
                     bool titleOnly = !url.Contains("artist_name=") && !url.Contains("?q=");
-                    int best = PickBest(items.Select(ToCandidate).ToList(), duration.TotalSeconds, titleOnly ? mainArtist : null);
+                    int best = PickBest(candidates, duration.TotalSeconds, titleOnly ? mainArtist : null);
                     if (best >= 0) result = FromRecord(items[best]);
+                    else if (otherVersion == null && mainArtist.Length > 0)
+                    {
+                        int alt = PickOtherVersion(candidates, duration.TotalSeconds, mainArtist, title);
+                        if (alt >= 0) otherVersion = AsUnsyncedOtherVersion(items[alt]);
+                    }
                 }
             }
 
+            result ??= otherVersion;
             _cache[cacheKey] = result;
             ToDisk(cacheKey, result);
             return result;
@@ -114,7 +127,67 @@ public sealed partial class LyricsService
         e.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : 0,
         HasText(e, "syncedLyrics"), HasText(e, "plainLyrics"),
         e.TryGetProperty("instrumental", out var i) && i.ValueKind == JsonValueKind.True,
-        e.TryGetProperty("artistName", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString()! : "");
+        e.TryGetProperty("artistName", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString()! : "",
+        e.TryGetProperty("trackName", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString()! : "");
+
+    /// <summary>
+    /// Fallback when no result fits within ±2 s: same artist and same title with any duration.
+    /// Never returns another artist. Prefers lyrics over instrumental, then closest duration.
+    /// </summary>
+    public static int PickOtherVersion(IReadOnlyList<LyricsCandidate> items, double duration, string artist, string title)
+    {
+        if (string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(title)) return -1;
+        int best = -1, bestRank = 0;
+        double bestDiff = double.PositiveInfinity;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var c = items[i];
+            if (!SameArtist(c.Artist, artist) || !SameTitle(c.Title, title)) continue;
+            int rank = c.Plain || c.Synced ? 2 : c.Instrumental ? 1 : 0;
+            if (rank == 0) continue;
+            double diff = duration > 0 && c.Duration > 0 ? Math.Abs(c.Duration - duration) : double.MaxValue;
+            if (rank > bestRank || (rank == bestRank && diff < bestDiff))
+            {
+                best = i;
+                bestRank = rank;
+                bestDiff = diff;
+            }
+        }
+        return best;
+    }
+
+    public static bool SameTitle(string a, string b)
+    {
+        static string N(string s) => new(s.ToLowerInvariant().Replace('ё', 'е').Where(char.IsLetterOrDigit).ToArray());
+        string x = N(a), y = N(b);
+        return x.Length > 0 && x == y;
+    }
+
+    internal static Lyrics? AsUnsyncedOtherVersion(JsonElement e)
+    {
+        if (HasText(e, "plainLyrics"))
+        {
+            var lines = e.GetProperty("plainLyrics").GetString()!
+                .Split('\n')
+                .Select(l => l.Trim())
+                .Where(l => l.Length > 0)
+                .Select(l => new LyricLine(TimeSpan.Zero, l))
+                .ToList();
+            if (lines.Count > 0) return new Lyrics(lines, Synced: false, Instrumental: false, OtherVersion: true);
+        }
+        if (HasText(e, "syncedLyrics"))
+        {
+            var lines = ParseLrc(e.GetProperty("syncedLyrics").GetString()!)
+                .Select(l => l.Text.Trim())
+                .Where(t => t.Length > 0)
+                .Select(t => new LyricLine(TimeSpan.Zero, t))
+                .ToList();
+            if (lines.Count > 0) return new Lyrics(lines, Synced: false, Instrumental: false, OtherVersion: true);
+        }
+        if (e.TryGetProperty("instrumental", out var i) && i.ValueKind == JsonValueKind.True)
+            return new Lyrics([], Synced: false, Instrumental: true, OtherVersion: true);
+        return null;
+    }
 
     /// <summary>
     /// The best search result for a track of this length: only those within ±2 s (when the length is known),
@@ -201,7 +274,7 @@ public sealed partial class LyricsService
 
     // ------------------------------------------------------------------ disk cache
 
-    private sealed record Stored(bool Found, bool Synced, bool Instrumental, List<double> Times, List<string> Texts, DateTime At);
+    private sealed record Stored(bool Found, bool Synced, bool Instrumental, List<double> Times, List<string> Texts, DateTime At, bool OtherVersion = false);
 
     private static string FileFor(string key) =>
         Path.Combine(Folder, Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(key)))[..20] + ".json");
@@ -216,7 +289,7 @@ public sealed partial class LyricsService
             if (s == null) return null;
             if (!s.Found) return DateTime.Now - s.At < TimeSpan.FromDays(3) ? (null, true) : null;   // ask again after a few days
             var lines = s.Times.Zip(s.Texts, (t, x) => new LyricLine(TimeSpan.FromMilliseconds(t), x)).ToList();
-            return (new Lyrics(lines, s.Synced, s.Instrumental), true);
+            return (new Lyrics(lines, s.Synced, s.Instrumental, s.OtherVersion), true);
         }
         catch (Exception e) { Log.Write("lyrics cache read: " + e.Message); return null; }
     }
@@ -227,7 +300,7 @@ public sealed partial class LyricsService
         {
             Directory.CreateDirectory(Folder);
             var s = new Stored(l != null, l?.Synced ?? false, l?.Instrumental ?? false,
-                               l?.Lines.Select(x => x.Time.TotalMilliseconds).ToList() ?? [], l?.Lines.Select(x => x.Text).ToList() ?? [], DateTime.Now);
+                               l?.Lines.Select(x => x.Time.TotalMilliseconds).ToList() ?? [], l?.Lines.Select(x => x.Text).ToList() ?? [], DateTime.Now, l?.OtherVersion ?? false);
             var path = FileFor(key);
             File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(s));
             File.Move(path + ".tmp", path, overwrite: true);
