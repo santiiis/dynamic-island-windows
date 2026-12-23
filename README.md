@@ -1,3 +1,35 @@
+# Atoll – Santi's Edition 🏝️
+A Dynamic Island for Windows, based on [Atoll by Fuwni](https://github.com/Fuwni/dynamic-island-windows).
+
+**[⬇️ Download](https://github.com/santiiis/dynamic-island-windows/releases/latest)**
+
+### What's different
+- Reserved space at the top, so maximized windows don't cover the island
+- Faster open and close animations
+- No pop-ups on startup
+- Fixed the faint box behind the island
+
+### Install
+Download the setup.exe to install it, or the .zip to run it without installing. The app is not signed, so Windows may show a warning. If you already have an official Atoll installed, this installer replaces it and keeps your existing settings.
+
+---
+
+# Atoll – Versión de Santi 🏝️
+Una isla dinámica para Windows, basada en [Atoll de Fuwni](https://github.com/Fuwni/dynamic-island-windows).
+
+**[⬇️ Descargar](https://github.com/santiiis/dynamic-island-windows/releases/latest)**
+
+### Qué cambia
+- Espacio reservado arriba, para que las ventanas maximizadas no tapen la isla
+- Animaciones de abrir y cerrar más rápidas
+- Sin avisos al iniciar
+- Corregido el cuadro tenue detrás de la isla
+
+### Instalación
+Descarga el setup.exe para instalarlo, o el .zip para usarlo sin instalar. El programa no está firmado, así que Windows puede mostrar una advertencia. Si ya tienes un Atoll oficial instalado, este instalador lo reemplaza y conserva tus ajustes.
+
+---
+
 <div align="center">
 
 <img src="docs/icon.png" width="96" alt="Atoll icon">
