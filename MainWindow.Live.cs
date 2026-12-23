@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -134,7 +134,7 @@ public partial class MainWindow
             }
             if (MusicOn)
             {
-                string? karaoke = _settings.Karaoke && !NoKaraokeHere && _currentLyrics is { Lines.Count: > 0, Instrumental: false } && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // show synced, plain, and fallback lines on the compact pill
+                string? karaoke = _settings.Karaoke && !NoKaraokeHere && _currentLyrics is { Synced: true, Lines.Count: > 0, Instrumental: false } && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // show only real synced (.lrc) lyrics on the compact pill
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
             }
             if (_sleep.Active) lives.Add(("sleep", "", SleepPillText(), SleepProgress(), _sleepBrush));

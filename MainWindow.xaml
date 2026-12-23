@@ -473,19 +473,25 @@
 
               <Border Grid.Column="1" Style="{StaticResource Tile}">
                 <Grid>
-                  <StackPanel x:Name="LyricsPanel" VerticalAlignment="Center" Visibility="Collapsed">
-                    <TextBlock x:Name="LyricsOtherVersionHint" Text="Puede ser de otra versión"
+                  <DockPanel x:Name="LyricsPanel" VerticalAlignment="Stretch" Visibility="Collapsed">
+                    <TextBlock x:Name="LyricsOtherVersionHint" DockPanel.Dock="Top" Text="Puede ser de otra versión"
                                FontSize="10.5" Foreground="{DynamicResource Fg3}"
                                Margin="0,0,0,4" Visibility="Collapsed"/>
-                    <TextBlock x:Name="LyricPrev" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock x:Name="LyricCur" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="64" Margin="0,8">
-                      <TextBlock.RenderTransform>
-                        <TranslateTransform x:Name="LyricCurShift"/>
-                      </TextBlock.RenderTransform>
-                    </TextBlock>
-                    <TextBlock x:Name="LyricNext" FontSize="12" Foreground="{DynamicResource Fg2}" TextWrapping="Wrap" MaxHeight="34"/>
-                    <TextBlock x:Name="LyricNext2" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
-                  </StackPanel>
+                    <StackPanel x:Name="LyricsSyncedPanel" VerticalAlignment="Center">
+                      <TextBlock x:Name="LyricPrev" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock x:Name="LyricCur" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="64" Margin="0,8">
+                        <TextBlock.RenderTransform>
+                          <TranslateTransform x:Name="LyricCurShift"/>
+                        </TextBlock.RenderTransform>
+                      </TextBlock>
+                      <TextBlock x:Name="LyricNext" FontSize="12" Foreground="{DynamicResource Fg2}" TextWrapping="Wrap" MaxHeight="34"/>
+                      <TextBlock x:Name="LyricNext2" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <ScrollViewer x:Name="LyricsPlainScroll" VerticalScrollBarVisibility="Auto" MaxHeight="160" Visibility="Collapsed">
+                      <TextBlock x:Name="LyricsPlainText" FontSize="12.5" Foreground="{DynamicResource Fg}"
+                                 TextWrapping="Wrap" LineHeight="19" Margin="0,0,6,0"/>
+                    </ScrollViewer>
+                  </DockPanel>
                   <!-- liked tracks (the heart), shown instead of the lyrics -->
                   <DockPanel x:Name="LikedPanel" Visibility="Collapsed">
                     <TextBlock DockPanel.Dock="Top" Text="Избранное" Style="{StaticResource Muted}" Margin="0,0,0,6"/>

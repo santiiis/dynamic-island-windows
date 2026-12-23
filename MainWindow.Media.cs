@@ -409,7 +409,15 @@ public partial class MainWindow
     {
         if (LyricsPanel.ContextMenu == null) LyricsPanel.ContextMenu = LyricsShiftMenu();
         LyricsPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        bool synced = show && _currentLyrics?.Synced == true;
+        LyricsSyncedPanel.Visibility = synced ? Visibility.Visible : Visibility.Collapsed;
+        LyricsPlainScroll.Visibility = show && !synced ? Visibility.Visible : Visibility.Collapsed;
         LyricsOtherVersionHint.Visibility = show && _currentLyrics?.OtherVersion == true ? Visibility.Visible : Visibility.Collapsed;
+        if (show && !synced && _currentLyrics is { } plain)
+        {
+            LyricsPlainText.Text = string.Join("\n", plain.Lines.Select(l => l.Text.Length > 0 ? l.Text : "♪"));
+            LyricsPlainScroll.ScrollToTop();
+        }
         LyricsEmpty.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         LyricsEmptyText.Text = emptyText;
     }
@@ -484,21 +492,17 @@ public partial class MainWindow
         var lyrics = _currentLyrics;
         var m = _lastMedia;
         if (lyrics == null || m == null || lyrics.Lines.Count == 0) return;
+        // Unsynced / fallback lyrics are shown as manual scrollable text in the expanded panel
+        // and never auto-advance or highlight lines (no linear duration / lines guessing).
+        if (!lyrics.Synced) return;
 
         var lines = lyrics.Lines;
         var at = LyricsPosition();
-        // Synced .lrc keeps exact timestamp + browser lead + 200 ms lookahead;
-        // unsynced/fallback uses the unshifted playback position so it never runs ahead of the song or panel.
-        var effectiveAt = lyrics.Synced
-            ? at
-            : TimeSpan.FromMilliseconds(Math.Max(0, at.TotalMilliseconds - PlaybackClock.SourceLeadMs(m.AppId)));
-        int index = lyrics.Synced
-            ? LyricsService.LineAt(lines, at + TimeSpan.FromMilliseconds(200))
-            : LyricsService.EstimateLineIndex(lines.Count, effectiveAt, m.Duration);
+        int index = LyricsService.LineAt(lines, at + TimeSpan.FromMilliseconds(200));
 
         if (index == _lyricIndex)
         {
-            if (index >= 0 && lines[index].Text.Length > 0) Karaoke.Sync(effectiveAt, m.IsPlaying);
+            if (index >= 0 && lines[index].Text.Length > 0) Karaoke.Sync(at, m.IsPlaying);
             return;
         }
 
@@ -513,21 +517,13 @@ public partial class MainWindow
         LyricNext.Text = Line(index + 1);
         LyricNext2.Text = Line(index + 2);
 
-        // Update compact pill with the exact same line index and matching time span.
+        // Update compact pill with the exact same synced line and timestamps.
         if (index >= 0 && lines[index].Text.Length > 0)
         {
-            TimeSpan start, next;
-            if (lyrics.Synced)
-            {
-                start = lines[index].Time;
-                next = index + 1 < lines.Count ? lines[index + 1].Time : start + TimeSpan.FromSeconds(4);
-            }
-            else
-            {
-                (start, next) = LyricsService.EstimatedLineSpan(lines.Count, index, m.Duration);
-            }
+            TimeSpan start = lines[index].Time;
+            TimeSpan next = index + 1 < lines.Count ? lines[index + 1].Time : start + TimeSpan.FromSeconds(4);
             Karaoke.SetLine(lines[index].Text, start, next);
-            Karaoke.Sync(effectiveAt, m.IsPlaying);
+            Karaoke.Sync(at, m.IsPlaying);
             if (Karaoke.IsVisible && _mode == Mode.Compact && !_hidden && !_editMode)
             {
                 CompactView.InvalidateMeasure();   // the line's new width counts now, not after the next layout pass
