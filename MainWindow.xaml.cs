@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -17,16 +17,16 @@ public partial class MainWindow : Window
 {
     private enum Mode { Compact, Expanded, Toast, Claude, Drop, Command }
 
-    /// <summary>Floating pill keeps a small gap; docked it grows straight out of the screen edge.</summary>
-    private double IslandTopMargin => _settings.Docked ? 0 : 8;
+    /// <summary>Floating pill keeps a small gap (4 DIPs with ReserveTopSpace); docked it grows straight out of the screen edge.</summary>
+    private double IslandTopMargin => _settings.Docked ? 0 : (_settings.ReserveTopSpace ? 4 : 8);
     private const double CompactHeight = 36;
 
     private readonly Settings _settings = Settings.Current;
     private readonly Random _rng = new();
 
-    // size morph: slightly underdamped = soft liquid overshoot
-    private readonly Spring _w = new(200) { Stiffness = 340, Damping = 31 };
-    private readonly Spring _h = new(CompactHeight) { Stiffness = 340, Damping = 31 };
+    // size morph: snappy, crisp spring without sluggish lag
+    private readonly Spring _w = new(200) { Stiffness = 650, Damping = 43 };
+    private readonly Spring _h = new(CompactHeight) { Stiffness = 650, Damping = 43 };
     private readonly Spring _y = new(0) { Stiffness = 300, Damping = 24 };
     /// <summary>
     /// The press (Morph island: 520 / 18). In hundredths — 100 is full size — because Spring settles within
@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     private TimeSpan _lastFrame;
 
     private Mode _mode = Mode.Compact;
+    private long _lastModeChangeAt;
     private bool _hidden;          // swiped away
     private bool _fullscreenHidden;
     private bool _pinnedOpen;      // --expand (screenshots / debugging)
@@ -3302,6 +3303,7 @@ public partial class MainWindow : Window
                 Log.Write($"Ctrl+Alt+{name} is taken by another program");
         RegisterCommandHotkey();
         RegisterOpenHotkey();
+        if (_settings.ReserveTopSpace) EnableFixedTopAppBar();
     }
 
     // ---------------------------------------------------------------- the command bar's shortcut
@@ -3406,6 +3408,7 @@ public partial class MainWindow : Window
     {
         if (_shutDown) return;
         _shutDown = true;
+        DisableFixedTopAppBar();
         for (int id = 1; id <= 7; id++) Native.UnregisterHotKey(_hwnd, id);
         Native.RemoveClipboardFormatListener(_hwnd);
         _sideToast?.Close();
@@ -3440,6 +3443,8 @@ public partial class MainWindow : Window
         Island.Margin = new Thickness(0, IslandTopMargin, 0, 0);
         ShadowHost.Margin = Island.Margin;
         if (_settings.Docked && !_hidden) MoveWindow(Left, MonitorTop());
+        if (_settings.ReserveTopSpace) UpdateFixedTopAppBarPosition();
+        ApplyTopStripClip();
         if (Island.ActualWidth > 0) Island_SizeChanged(this, null!);
         UpdateShape(false);
         if (animate && _mode != Mode.Compact) MorphTo(TargetSize(_mode));
@@ -3533,21 +3538,21 @@ public partial class MainWindow : Window
 
         bool liquid = StepLiquid(dt);
 
-        // the size has arrived: fit the window to it now, even if the outline keeps moving with the music
+        // the size has arrived: resume glass/spectrum and fit the window now, even if the outline keeps moving with the music
         if (!_windowFitted && _w.IsSettled && _h.IsSettled)
         {
             _windowFitted = true;
+            ResumeMorphEffects();
             ShrinkWindowToPill();
-            Dispatcher.InvokeAsync(CaptureFrost, System.Windows.Threading.DispatcherPriority.Background);
         }
 
         if (_w.IsSettled && _h.IsSettled && _y.IsSettled && !liquid)
         {
             CompositionTarget.Rendering -= OnRendering;
             _rendering = false;
+            ResumeMorphEffects();
             UpdateShape(false);
             ShrinkWindowToPill();
-            Dispatcher.InvokeAsync(CaptureFrost, System.Windows.Threading.DispatcherPriority.Background);
         }
     }
 
@@ -3680,18 +3685,34 @@ public partial class MainWindow : Window
     private const double CompactWindowHeight = 240;
     private readonly System.Windows.Threading.DispatcherTimer _shrinkTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
 
+    private bool _morphEffectsFrozen;
+
+    private void FreezeMorphEffects()
+    {
+        if (_morphEffectsFrozen) return;
+        _morphEffectsFrozen = true;
+        PauseFrost();
+    }
+
+    private void ResumeMorphEffects()
+    {
+        if (!_morphEffectsFrozen) return;
+        _morphEffectsFrozen = false;
+        Dispatcher.InvokeAsync(CaptureFrost, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     private void GrowWindowFor(Size size)
     {
         _windowFitted = false;
-        // the frosted picture must cover the new size: take it now for that size (solid only if that fails)
-        if ((Math.Abs(size.Width - _w.Target) > 1 || Math.Abs(size.Height - _h.Target) > 1) && !PrecaptureFrost(size)) SetFrostCovers(false);
         _shrinkTimer.Stop();
+        ClearTopStripClip();   // remove clip BEFORE enlarging the window to open
         double need = Math.Ceiling(IslandTopMargin + Math.Max(size.Height, Island.ActualHeight) * UiScale + PillRoom);
         if (PerfNoResize || need > Height) GrowWindow(need);
     }
 
     private void GrowWindow(double need = 0)
     {
+        ClearTopStripClip();
         // a page taller than usual (the large chat) gets the room it needs, up to the screen
         double h = Math.Min(Math.Max(FullWindowHeight, need), SystemParameters.VirtualScreenHeight);
         if (Height < h) Height = h;
@@ -3707,32 +3728,39 @@ public partial class MainWindow : Window
     private void ShrinkNow()
     {
         _shrinkTimer.Stop();
-        if (_dragging || _rendering && !(_w.IsSettled && _h.IsSettled) || _mode is not (Mode.Compact or Mode.Toast) || Island.IsMouseOver) return;
-        double h = Math.Max(CompactWindowHeight * UiScale, Math.Ceiling(IslandTopMargin + Math.Max(Island.Height, _h.Target) * UiScale + PillRoom));
-        h = Math.Min(FullWindowHeight, h);
+        if (_dragging || (_rendering && !(_w.IsSettled && _h.IsSettled)) || _mode is not (Mode.Compact or Mode.Toast) || Island.IsMouseOver) return;
+        double h = _mode == Mode.Compact && _settings.ReserveTopSpace
+            ? Math.Ceiling(TopReservedHeightDip * UiScale)
+            : Math.Min(FullWindowHeight, Math.Max(CompactWindowHeight * UiScale, Math.Ceiling(IslandTopMargin + Math.Max(Island.Height, _h.Target) * UiScale + PillRoom)));
         if (Math.Abs(Height - h) > 1) Height = h;
+        // Re-apply the strip clip and resume morph effects ONLY when closing has fully finished.
+        if (_w.IsSettled && _h.IsSettled)
+        {
+            ResumeMorphEffects();
+            if (_mode == Mode.Compact) ApplyTopStripClip();
+        }
     }
 
     private void MorphTo(Size size)
     {
+        bool sizeChanged = Math.Abs(size.Width - _w.Target) > 0.5 || Math.Abs(size.Height - _h.Target) > 0.5;
         GrowWindowFor(size);
         MorphSprings(grow: size.Width * size.Height > _w.Target * _h.Target);
         _w.Target = size.Width;
         _hShrinking = size.Height < _h.Value;
         _h.Target = size.Height;
+        if (sizeChanged) FreezeMorphEffects();
         StartRendering();
     }
 
     /// <summary>
-    /// The shape's springs, after Morph island (designbookmark.com, tokens.css): width 380 / 24, height 300 / 22.
-    /// The width is stiffer, so every change lands sideways first and then drops into place; shrinking, the
-    /// height is 1.3× stiffer. "Fast" makes both 1.65× stiffer with the same feel (damping by the square root).
-    /// Calm (not bouncy) and Windows' reduced animations: critically damped, as the original does for reduced motion.
+    /// Fast, crisp morph springs (650 / 43). "Fast" makes them stiffer with matched damping.
+    /// Calm (not bouncy) and Windows' reduced animations stay critically damped.
     /// </summary>
     private void MorphSprings(bool grow)
     {
-        double k = _settings.FastAnimations ? 1.65 : 1, c = Math.Sqrt(k);
-        double wk = 380 * k, wc = 24 * c, hk = 300 * k * (grow ? 1 : 1.3), hc = 22 * c;
+        double k = _settings.FastAnimations ? 1.25 : 1, c = Math.Sqrt(k);
+        double wk = 650 * k, wc = 43 * c, hk = 650 * k, hc = 43 * c;
         if (!_settings.Bouncy || Services.Motion.Reduced) { wc = 2 * Math.Sqrt(wk); hc = 2 * Math.Sqrt(hk); }
         _w.Stiffness = wk; _w.Damping = wc;
         _h.Stiffness = hk; _h.Damping = hc;
@@ -3825,10 +3853,41 @@ public partial class MainWindow : Window
         return ToastView.DesiredSize.Width + 30;
     }
 
+    private void ClearTopStripClip()
+    {
+        Root.Clip = null;
+        Root.ClipToBounds = false;
+        ShadowHost.Clip = null;
+        ShadowHost.ClipToBounds = false;
+    }
+
+    private void ApplyTopStripClip()
+    {
+        if (_mode == Mode.Compact && _settings.ReserveTopSpace && _w.IsSettled && _h.IsSettled)
+        {
+            double stripH = TopReservedHeightDip;
+            double rootW = Math.Max(ActualWidth, Width > 0 ? Width : 900);
+            Root.ClipToBounds = true;
+            Root.Clip = new RectangleGeometry(new Rect(0, 0, rootW, stripH));
+
+            double shW = Math.Max(ShadowHost.Width > 0 ? ShadowHost.Width : 200, 200);
+            double shH = Math.Max(0, stripH - IslandTopMargin);
+            ShadowHost.ClipToBounds = true;
+            ShadowHost.Clip = new RectangleGeometry(new Rect(-160, -IslandTopMargin, shW + 320, shH + IslandTopMargin));
+        }
+        else
+        {
+            ClearTopStripClip();
+        }
+    }
+
     private void SetMode(Mode mode)
     {
         var old = _mode;
         _mode = mode;
+        if (old != mode) _lastModeChangeAt = Environment.TickCount64;
+        // Never apply clip while opening or mid-close; clear immediately when leaving Compact.
+        if (mode != Mode.Compact) ClearTopStripClip();
         if (mode == Mode.Expanded && old != Mode.Expanded) HomeMissed.Refresh(fold: true);
 
         var views = new Dictionary<Mode, FrameworkElement>
@@ -4317,6 +4376,8 @@ public partial class MainWindow : Window
         if (fs != _fullscreenHidden)
         {
             _fullscreenHidden = fs;
+            if (fs) DisableFixedTopAppBar();
+            else if (_settings.ReserveTopSpace) EnableFixedTopAppBar();
             UpdateAuraVisibility();
             CaptureFrost();
             if (fs)

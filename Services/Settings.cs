@@ -223,6 +223,8 @@ public sealed class Settings
     public bool HideInFullscreen { get; set; } = true;
     /// <summary>Attached to the top edge of the screen like a notch (true) or floating pill (false).</summary>
     public bool Docked { get; set; }
+    /// <summary>Reserve a fixed top desktop AppBar strip so maximized windows start below the island.</summary>
+    public bool ReserveTopSpace { get; set; } = true;
     public bool ExpandOnHover { get; set; } = true;
     /// <summary>A cursor flying onto the island over another window (a game, a hand on its way to the tabs) goes through it.</summary>
     public bool YieldToCursor { get; set; } = true;

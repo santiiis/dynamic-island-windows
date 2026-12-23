@@ -10,6 +10,9 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        System.Windows.Media.Animation.Timeline.DesiredFrameRateProperty.OverrideMetadata(
+            typeof(System.Windows.Media.Animation.Timeline),
+            new FrameworkPropertyMetadata(120));
         WatchCrashes();
 
         if (e.Args.Contains("--uninstall"))

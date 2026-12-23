@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,24 +21,13 @@ public partial class MainWindow
     {
         if (IsToolRun || _demoMedia != null) return;
         var ver = Updater.Current.ToString(3);
-        if (!_settings.Onboarded)
+        // Disable automatic welcome / what's new popups on startup in custom build.
+        if (!_settings.Onboarded || _settings.SeenVersion != ver)
         {
             _settings.Onboarded = true;
             _settings.SeenVersion = ver;
             _settings.Save();
-            Dispatcher.InvokeAsync(async () => { await Task.Delay(1500); ShowWelcome(); });
-            return;
         }
-        if (_settings.SeenVersion == ver) return;
-        _settings.SeenVersion = ver;
-        _settings.Save();
-        if (WhatsNew(ver).Count == 0) return;
-        Dispatcher.InvokeAsync(async () =>
-        {
-            await Task.Delay(4000);   // let the island settle after the update
-            ShowToast("", L.F("Atoll обновился до {0}", ver), L.T("Нажмите — что нового"), () => ShowWhatsNew(ver),
-                (Brush)FindResource("AccentBlue"), ms: 9000);
-        });
     }
 
     private void WhatsNew_Click(object sender, RoutedEventArgs e) => ShowWhatsNew(Updater.Current.ToString(3));

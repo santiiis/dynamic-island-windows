@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -214,8 +214,8 @@ public partial class MainWindow
             return;
         }
         if (!IslandGlass || Lite || !FrostCanGrab || _hidden || _fullscreenHidden || _gameFront || !IsLoaded || !Island.IsVisible) { PauseFrost(); if (Lite || !FrostCanGrab || _gameFront) { FrostHost.BeginAnimation(OpacityProperty, null); FrostHost.Opacity = 0; } SetFrostCovers(false); return; }
-        // grabbing the screen makes Windows finish composing first: never while the size is changing
-        if (_rendering && !(_w.IsSettled && _h.IsSettled)) { PauseFrost(); return; }
+        // grabbing the screen makes Windows finish composing first: freeze glass frame while morphing or during the first 180 ms of a mode switch
+        if (_morphEffectsFrozen || _rendering || Environment.TickCount64 - _lastModeChangeAt < 180) { PauseFrost(); return; }
         if (_frostTestBackdrop != null || _demoPlate != null)   // still pictures: taken again when the size changes, or after half a second
         {
             PauseFrost();
@@ -364,6 +364,7 @@ public partial class MainWindow
     {
         if (ClearGlass) return true;   // nothing to take: what is behind shows by itself
         if (!IslandGlass || Lite || !FrostCanGrab || _hidden || _fullscreenHidden || _gameFront || !IsLoaded || !Island.IsVisible || _dragging || _posActive) return false;
+        if (_morphEffectsFrozen || _rendering || Environment.TickCount64 - _lastModeChangeAt < 180) return _frostCovers;
         double iw = Math.Max(coming.Width, Island.ActualWidth), ih = Math.Max(coming.Height, Island.ActualHeight);
         if (_frostCovers && iw / 2 + FrostMargin <= _frostHalf + 0.5 && ih + FrostMargin + DripRoom <= _frostHeight + 0.5) return true;   // already big enough
         // waits briefly for the picture: opening without it would show the island solid (grey) for a moment

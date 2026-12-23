@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -180,6 +180,7 @@ public partial class MainWindow
         GameOnlyListedSwitch.IsChecked = _settings.GameStatsOnlyListed;
         RefreshGameAppsBlock();
         LockSwitch.IsChecked = _settings.LockPosition;
+        ReserveTopSpaceSwitch.IsChecked = _settings.ReserveTopSpace;
         SmartSwitch.IsChecked = _settings.SmartIsland;
         FillHideAppPicker();
         CapsSwitch.IsChecked = _settings.ShowCapsLock;
@@ -323,6 +324,13 @@ public partial class MainWindow
         RefreshGameAppsBlock();
         Remeasure();
         _settings.LockPosition = LockSwitch.IsChecked == true;
+        bool reserveTop = ReserveTopSpaceSwitch.IsChecked == true;
+        if (_settings.ReserveTopSpace != reserveTop)
+        {
+            _settings.ReserveTopSpace = reserveTop;
+            ApplyDock(animate: false);
+            ToggleFixedTopAppBar(reserveTop);
+        }
         _settings.SmartIsland = SmartSwitch.IsChecked == true;
         _settings.ShowCapsLock = CapsSwitch.IsChecked == true;
         _settings.ShowKeyboardLayout = LayoutSwitch.IsChecked == true;

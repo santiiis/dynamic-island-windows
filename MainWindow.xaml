@@ -21,12 +21,10 @@
               Opacity="0.85"/>
     </Grid>
 
-    <!-- The island's shadow, drawn apart from the island and kept as a cached picture: the character and
-         the clock can change inside the island without the shadow (a big blur) being computed again. -->
+    <!-- The island's shadow, drawn apart from the island without BitmapCache because it resizes every frame during morph. -->
     <Canvas x:Name="ShadowHost" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top"
             Width="200" Height="36" Margin="0,8,0,0" RenderTransformOrigin="0.5,0"
             Opacity="{Binding Opacity, ElementName=Island}" Visibility="{Binding Visibility, ElementName=Island}">
-      <Canvas.CacheMode><BitmapCache/></Canvas.CacheMode>
       <Path x:Name="IslandShadowPath" Fill="Black">
         <Path.Effect>
           <DropShadowEffect x:Name="IslandShadow" BlurRadius="34" ShadowDepth="6" Opacity="0.38" Color="Black" Direction="270"/>
@@ -72,9 +70,8 @@
       <!-- body: tint + rim light (the colour-split effect plays on this grid when the island opens) -->
       <!-- on a Canvas: the outline may bulge outside the box (reach, ears) without being clipped -->
       <Canvas IsHitTestVisible="False">
-        <!-- frosted glass: what's behind the island, blurred, clipped to its shape -->
+        <!-- frosted glass: what's behind the island, blurred, clipped to its shape (no BitmapCache: resizes during morph) -->
         <Canvas x:Name="FrostHost" Visibility="Collapsed">
-          <Canvas.CacheMode><BitmapCache/></Canvas.CacheMode>
           <!-- liquid glass: the lens (GlassEffect) over the blurred picture; along the rim it bends the sharp one (FrostPics) -->
           <Canvas x:Name="FrostLens">
             <Canvas x:Name="FrostClip">
@@ -1237,6 +1234,9 @@
                               ToolTip="Всё, что запускается из этой папки (например, папка с игрой)"/>
                     </StackPanel>
                     <CheckBox x:Name="LockSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Закрепить на месте (не перетаскивать)"/>
+                    <CheckBox x:Name="ReserveTopSpaceSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Reservar franja fija arriba (estilo Bloom)"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
+                               Text="Reserva espacio real en el escritorio para que las ventanas maximizadas empiecen justo debajo de la isla sin tapar pestañas ni botones. Se suspende automáticamente en juegos o videos a pantalla completa."/>
                     <CheckBox x:Name="CapsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать Caps Lock"/>
                     <CheckBox x:Name="LayoutSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать смену раскладки"/>
                     <CheckBox x:Name="LevelsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать громкость и яркость рядом с островом"/>

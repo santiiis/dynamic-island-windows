@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
@@ -96,11 +96,13 @@ public partial class MainWindow
             double scale = UiScale;
             double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value;
             double w = Island.ActualWidth, h = Island.ActualHeight, r = Radius(h);
+            bool clampToStrip = _settings.ReserveTopSpace && _mode == Mode.Compact;
+            double stripBottomLocal = clampToStrip ? (TopReservedHeightDip - IslandTopMargin) / scale : double.PositiveInfinity;
             double dx = x < 0 ? x : x > w ? x - w : 0;      // how far outside the pill
             double dy = y > h ? y - h : y < 0 ? y : 0;
             double dist = Math.Sqrt(dx * dx + dy * dy);
             const double range = 170;
-            if (dist > 0 && dist < range)
+            if ((!clampToStrip || y <= stripBottomLocal) && dist > 0 && dist < range)
             {
                 double k = 1 - dist / range;
                 k = k * k * (3 - 2 * k);                     // smoothstep: soft start, firm end
@@ -116,13 +118,21 @@ public partial class MainWindow
                     double gap = Math.Max(0, ol - r);                         // from that point to the cursor
                     double pull = Math.Min(20 * k, gap * 0.8);                // never past the cursor
                     vx = ox / ol * pull; vy = oy / ol * pull;
+                    if (clampToStrip)
+                    {
+                        double maxDown = Math.Max(0, stripBottomLocal - h);
+                        if (vy > maxDown) vy = maxDown;
+                    }
                 }
             }
         }
         // the body goes part of the way; attached to the screen edge it stays put, and floating it never
         // climbs higher than the gap above it
         double follow = _settings.Docked ? 0 : 0.42;
-        double bx = vx * follow, by = Math.Max(-Math.Max(0, IslandTopMargin - 2), vy * follow);
+        double maxBodyDown = _settings.ReserveTopSpace && _mode == Mode.Compact
+            ? Math.Max(0, (TopReservedHeightDip - IslandTopMargin) / Math.Max(0.1, UiScale) - Island.ActualHeight)
+            : double.PositiveInfinity;
+        double bx = vx * follow, by = Math.Clamp(vy * follow, -Math.Max(0, IslandTopMargin - 2), maxBodyDown);
         bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05;
         _reach.Target = bump;
         _leadX.Target = vx; _leadY.Target = vy;
@@ -316,14 +326,17 @@ public partial class MainWindow
         }
 
         bool playing = _lastMedia?.IsPlaying == true && !_hidden && !_fullscreenHidden && !_gameFront && _settings.MusicWaves;
-        double peak = playing ? _audio.Peak : 0;
-        _audioLevel += (peak - _audioLevel) * (peak > _audioLevel ? 0.45 : 0.08);
-        if (!playing && _audioLevel < 0.005) _audioLevel = 0;
+        if (!_morphEffectsFrozen)
+        {
+            double peak = playing ? _audio.Peak : 0;
+            _audioLevel += (peak - _audioLevel) * (peak > _audioLevel ? 0.45 : 0.08);
+            if (!playing && _audioLevel < 0.005) _audioLevel = 0;
 
-        _ripple *= Math.Exp(-dt * 2.3);
-        if (_ripple < 0.03) _ripple = 0;
-        _ripplePhase += dt * 7.5;
-        _dripPhase += dt * (2.2 + _audioLevel * 5);
+            _ripple *= Math.Exp(-dt * 2.3);
+            if (_ripple < 0.03) _ripple = 0;
+            _ripplePhase += dt * 7.5;
+            _dripPhase += dt * (2.2 + _audioLevel * 5);
+        }
 
         _reach.Step(dt);
         _lean.Step(dt);

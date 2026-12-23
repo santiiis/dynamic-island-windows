@@ -24,13 +24,8 @@ public partial class MainWindow
         if (AppPackage.IsPackaged) { UpdatesTile.Visibility = Visibility.Collapsed; return; }   // the Store updates it
         RefreshUpdateUi();
         if (IsToolRun) return;   // no network checks while filming or rendering
-        _updateTimer.Tick += async (_, _) => await CheckForUpdatesAsync(manual: false);
-        _updateTimer.Start();
-        Dispatcher.InvokeAsync(async () =>
-        {
-            await Task.Delay(TimeSpan.FromSeconds(25));   // let the island settle first
-            await CheckForUpdatesAsync(manual: false);
-        });
+        // Automatic startup/background update popups disabled in custom build (manual check in Settings still works).
+        return;
     }
 
     private async Task CheckForUpdatesAsync(bool manual)
