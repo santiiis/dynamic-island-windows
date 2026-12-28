@@ -62,6 +62,7 @@ public partial class MainWindow
                 ShowToast("\uE73E", L.T("Готово"), ProgressWatcher.Friendly(app), null, (Brush)FindResource("Accent"), ms: 4000, keep: true);
         };
         Safely("shell hook", InitShellHook);
+        Safely("Axel Keys", InitAxelKeys);
         Safely("check page", InitSelfCheck);
         Safely("widgets", InitWidgets);
         Safely("system settings", WatchSystemSettings);

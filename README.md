@@ -4,13 +4,12 @@ A Dynamic Island for Windows, based on [Atoll by Fuwni](https://github.com/Fuwni
 **[⬇️ Download](https://github.com/santiiis/dynamic-island-windows/releases/latest)**
 
 ### What's different
-- Reserved space at the top, so maximized windows don't cover the island
+- Reserved space at the top, so maximized windows don't cover the island (follows the island)
 - Faster open and close animations
 - No pop-ups on startup
 - Fixed the faint box behind the island
-- The reserved space now follows the island
-- Better lyrics music search (multi-pass LRCLIB ranking prioritizing synced lyrics) and retry button
-- Compact pill shows only real synced (.lrc) lyrics; unsynced/fallback lyrics open with manual scroll in the expanded panel and a "Puede ser de otra versión" notice
+- Multi-pass LRCLIB lyrics search prioritizing synced (`.lrc`) lyrics, retry button, synced-only compact pill, and manual scroll for unsynced/fallback lyrics
+- Updated to **Atoll 2.6.0**: **Axel Keys** smart typing notifications + new **Supported programs** and **What's new** pages in Settings
 
 ### Install
 Download the setup.exe to install it, or the .zip to run it without installing. The app is not signed, so Windows may show a warning. If you already have an official Atoll installed, this installer replaces it and keeps your existing settings.
@@ -23,13 +22,12 @@ Una isla dinámica para Windows, basada en [Atoll de Fuwni](https://github.com/F
 **[⬇️ Descargar](https://github.com/santiiis/dynamic-island-windows/releases/latest)**
 
 ### Qué cambia
-- Espacio reservado arriba, para que las ventanas maximizadas no tapen la isla
+- Espacio reservado arriba que sigue a la isla, para que las ventanas maximizadas no la tapen
 - Animaciones de abrir y cerrar más rápidas
-- Sin avisos al iniciar
+- Sin avisos automáticos al iniciar
 - Corregido el cuadro tenue detrás de la isla
-- La franja ahora sigue a la isla.
-- Mejor búsqueda de letras para música (multi-pasada en LRCLIB priorizando letras sincronizadas) y botón para reintentar
-- La píldora compacta solo muestra letras sincronizadas reales (.lrc); las letras sin sincronizar o de otra versión se abren con scroll manual en el panel expandido y aviso discreto "Puede ser de otra versión"
+- Búsqueda multi-pasada en LRCLIB priorizando letras sincronizadas (`.lrc`), botón para reintentar, píldora compacta solo con letras sincronizadas y scroll manual para letras sin timestamps
+- Actualizado a **Atoll 2.6.0**: soporte para **Axel Keys** y nuevas páginas **Programas compatibles** y **Qué hay de nuevo** en Ajustes
 
 ### Instalación
 Descarga el setup.exe para instalarlo, o el .zip para usarlo sin instalar. El programa no está firmado, así que Windows puede mostrar una advertencia. Si ya tienes un Atoll oficial instalado, este instalador lo reemplaza y conserva tus ajustes.
@@ -61,6 +59,9 @@ notes, a calendar, notifications and a little character that lives in the pill �
 
 > 🌍 **7 languages:** English, Русский, Українська, Español, Deutsch, Português, 中文 — picked automatically from Windows,
 > or in Settings → General → Language.
+>
+> ⌨️ **Works with [Axel Keys](https://axelsadovv.github.io/axelkeys/)**, free smart typing for Windows by Axel ([Telegram](https://t.me/AxelTech9)): it fixes typos,
+> the layout and spaces, and the island shows it. Atoll never gets the text itself.
 >
 > 🎬 **[Watch the 1.5-minute video tour](https://github.com/Fuwni/dynamic-island-windows/releases/download/v1.2.0/dynamic-island-review-ru.mp4)** (Russian voice-over).
 

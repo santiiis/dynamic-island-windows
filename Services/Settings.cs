@@ -367,6 +367,8 @@ public sealed class Settings
     public string LayoutFixApps { get; set; } = "";
     /// <summary>Words never fixed: the ones put back by hand go here.</summary>
     public string LayoutFixKeep { get; set; } = "";
+    /// <summary>A note beside the island when Axel Keys corrects a word.</summary>
+    public bool ShowAxelKeys { get; set; } = true;
     /// <summary>At the PC for the first time in the morning: the weather, what to take, the day's first meeting.</summary>
     public bool MorningCard { get; set; } = true;
     /// <summary>In the evening, before an early meeting with no alarm before it: an offer to set one.</summary>

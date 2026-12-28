@@ -1025,7 +1025,7 @@
             <!-- ======== SETTINGS: sidebar + one section at a time ======== -->
             <Grid x:Name="SettingsPage" Width="660" Height="430" Visibility="Collapsed">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="158"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
               <DockPanel>
@@ -1502,6 +1502,9 @@
                   </StackPanel>
                 </Border>
                   </StackPanel>
+                  <StackPanel Tag="Поддерживаемые программы|&#xE71D;" Visibility="Collapsed">
+                    <StackPanel x:Name="PartnersHost"/>
+                  </StackPanel>
                   <StackPanel Tag="Основные|&#xE770;" Visibility="Collapsed">
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <DockPanel>
@@ -1556,6 +1559,9 @@
                     </Button>
                   </StackPanel>
                 </Border>
+                  </StackPanel>
+                  <StackPanel Tag="Что нового|&#xE789;" Visibility="Collapsed">
+                    <StackPanel x:Name="WhatsNewHost"/>
                   </StackPanel>
                   <StackPanel Tag="Проверка|&#xE9D9;" Visibility="Collapsed">
                     <StackPanel x:Name="CheckHost"/>

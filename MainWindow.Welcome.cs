@@ -31,7 +31,9 @@ public partial class MainWindow
         }
     }
 
-    private void WhatsNew_Click(object sender, RoutedEventArgs e) => ShowWhatsNew(Updater.Current.ToString(3));
+    private const string ReleasesUrl = "https://github.com/santiiis/dynamic-island-windows/releases";
+
+    private void WhatsNew_Click(object sender, RoutedEventArgs e) => ShowSettingsPageOf(WhatsNewHost);
 
     // ------------------------------------------------------------------ the card under the island
 
@@ -200,10 +202,15 @@ public partial class MainWindow
                 if (l.StartsWith("### По-русски")) { inRussian = true; continue; }
                 if (!l.StartsWith("- ")) continue;
                 if (russian && hasRussian ? !inRussian : inRussian) continue;
+                l = System.Text.RegularExpressions.Regex.Replace(l, @"\[([^\]]+)\]\([^)]+\)", "$1");   // a link: its words only
+                // "**Name.** What it does" or "**Name**: what it does": the name ends where the bold does
+                int nameEnd = l.StartsWith("- **") ? l.IndexOf("**", 4, StringComparison.Ordinal) : -1;
+                if (nameEnd > 0) l = l[..nameEnd] + (l[(nameEnd + 2)..].StartsWith(' ') ? "\n" + l[(nameEnd + 3)..] : l[(nameEnd + 2)..]);
                 var text = l[2..].Replace("**", "").Replace("`", "").Trim();
                 // the card is a summary: the name and the first sentence; the full text is on the release page
-                int colon = text.IndexOf(": ", StringComparison.Ordinal);
-                int stop = text.IndexOf(". ", Math.Max(0, colon), StringComparison.Ordinal);
+                int name = text.IndexOf('\n');
+                if (name < 0) name = text.IndexOf(": ", StringComparison.Ordinal);
+                int stop = text.IndexOf(". ", Math.Max(0, name), StringComparison.Ordinal);
                 if (stop > 0 && text.Length > 150) text = text[..(stop + 1)];
                 result.Add(text);
             }
@@ -212,37 +219,43 @@ public partial class MainWindow
         return result;
     }
 
+    private static StackPanel WhatsNewList(List<string> lines)
+    {
+        var list = new StackPanel();
+        foreach (var line in lines)
+        {
+            var dot = new TextBlock { Text = "•", Width = 16, FontSize = 14 };
+            dot.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+            // "Name: what it does" or "Name.\nWhat it does" — the name stands out
+            int name = line.IndexOf('\n');
+            if (name < 0) name = line.IndexOf(": ", StringComparison.Ordinal);
+            var t = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 18.5 };
+            t.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            if (name is > 0 and < 64)
+            {
+                t.Inlines.Add(new System.Windows.Documents.Run(line[..name]) { FontWeight = FontWeights.SemiBold });
+                var rest = new System.Windows.Documents.Run(line[name..].Replace('\n', ' '));
+                rest.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Fg2");
+                t.Inlines.Add(rest);
+            }
+            else t.Text = line.Replace('\n', ' ');
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 9) };
+            DockPanel.SetDock(dot, Dock.Left);
+            row.Children.Add(dot); row.Children.Add(t);
+            list.Children.Add(row);
+        }
+        return list;
+    }
+
     private void ShowWhatsNew(string version)
     {
         var lines = WhatsNew(version);
         var (win, body, buttons, title) = OpenCard(460);
         title.Text = L.F("Atoll {0} — что нового", version == Updater.Current.ToString(3) ? Updater.Display : version);
         if (lines.Count == 0) body.Children.Add(CardText(L.T("Исправления и мелкие улучшения."), muted: true));
-        var list = new StackPanel();
-        foreach (var line in lines)
-        {
-            var dot = new TextBlock { Text = "•", Width = 16, FontSize = 14 };
-            dot.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-            // "Name: what it does" — the name stands out
-            int colon = line.IndexOf(": ", StringComparison.Ordinal);
-            var t = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 18.5 };
-            t.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
-            if (colon is > 0 and < 48)
-            {
-                t.Inlines.Add(new System.Windows.Documents.Run(line[..colon]) { FontWeight = FontWeights.SemiBold });
-                var rest = new System.Windows.Documents.Run(line[colon..]);
-                rest.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Fg2");
-                t.Inlines.Add(rest);
-            }
-            else t.Text = line;
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 9) };
-            DockPanel.SetDock(dot, Dock.Left);
-            row.Children.Add(dot); row.Children.Add(t);
-            list.Children.Add(row);
-        }
-        body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        body.Children.Add(new ScrollViewer { Content = WhatsNewList(lines), MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         buttons.Children.Add(CardButton(L.T("Telegram-канал"), "GhostPill", () => SafeShell.OpenUrl(TelegramUrl)));
-        if (!AppPackage.IsPackaged) buttons.Children.Add(CardButton(L.T("Все версии"), "GhostPill", () => SafeShell.OpenUrl("https://github.com/Fuwni/dynamic-island-windows/releases")));
+        if (!AppPackage.IsPackaged) buttons.Children.Add(CardButton(L.T("Все версии"), "GhostPill", () => SafeShell.OpenUrl(ReleasesUrl)));
         buttons.Children.Add(CardButton(L.T("Понятно"), "AccentPill", win.Close));
         win.Show();
     }

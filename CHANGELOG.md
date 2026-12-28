@@ -2,6 +2,20 @@
 
 All notable changes to Atoll (formerly "Dynamic Island for Windows"). Русская версия каждого пункта — ниже английской.
 
+## 2.6.0 — 2026-12-28
+
+Atoll and Axel Keys work together, and Settings got two new pages.
+
+### New
+- **Works with Axel Keys**: when it fixes a typo, the layout, spaces or commas, a small note beside the island says so. Only the kind of fix is passed, never the text. While Axel Keys is on, Atoll's own layout fix rests, so no word is changed twice. [Axel Keys](https://axelsadovv.github.io/axelkeys/) is free smart typing for Windows by Axel ([Telegram](https://t.me/AxelTech9)); version 1.9.4 or newer is needed.
+- **Supported programs page** in Settings: the programs Atoll works with, with links to them. Axel Keys is the first; its off switch is there too.
+- **What's new page** in Settings: what this version changed, who makes Atoll and a big button to the Telegram channel. Every change now comes with its description, not only its name.
+
+### По-русски
+- **Работает с Axel Keys**: когда она исправляет опечатку, раскладку, пробелы или запятые, рядом с островом появляется короткая подсказка. Передаётся только вид исправления, сам текст — никогда. Пока Axel Keys включена, исправление раскладки в Atoll отдыхает, чтобы не менять слово дважды. [Axel Keys](https://axelsadovv.github.io/axelkeys/) — бесплатный умный ввод для Windows, автор Axel ([Telegram](https://t.me/AxelTech9)); нужна версия 1.9.4 или новее.
+- **Страница «Поддерживаемые программы»** в настройках: программы, с которыми работает Atoll, и ссылки на них. Первая — Axel Keys, там же её выключатель.
+- **Страница «Что нового»** в настройках: что изменилось в этой версии, автор Atoll и большая кнопка Telegram-канала. У каждого изменения теперь есть описание, а не только название.
+
 ## 2.5.0 — 2026-12-13
 
 The island moves and looks new — motion on real springs, liquid glass that bends light, little moments — you can choose which player it follows, and everything the beta testers found is fixed.

@@ -13,11 +13,12 @@ public partial class MainWindow
 {
     private LayoutFixer? _fixer;
     private DateTime _fixShownAt;
+    private bool _fixInTest = false;   // "--run axellive": works though nothing may be saved
 
-    /// <summary>On as the setting says; resting while a game or another full-screen program is in front, and in test runs.</summary>
+    /// <summary>On as the setting says; resting while a game or another full-screen program is in front, while Axel Keys corrects the layout, and in test runs.</summary>
     private void SyncLayoutFix()
     {
-        bool want = _settings.LayoutFix && !IsToolRun && !Settings.ReadOnly && !_fullscreenFront;
+        bool want = _settings.LayoutFix && !IsToolRun && (!Settings.ReadOnly || _fixInTest) && !_fullscreenFront && _axelState != AxelOn;
         if (want == (_fixer?.Running == true)) return;
         if (!want) { _fixer!.Stop(); return; }
         if (_fixer == null)

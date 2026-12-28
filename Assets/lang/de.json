@@ -1485,5 +1485,21 @@
  "{0} · играет": "{0} · spielt",
  "Открыть плеер": "Player öffnen",
  "Плеер": "Player",
- "Окно плеера не найдено": "Das Player-Fenster wurde nicht gefunden"
+ "Окно плеера не найдено": "Das Player-Fenster wurde nicht gefunden",
+ "Раскладка исправлена": "Layout korrigiert",
+ "Пробелы исправлены": "Leerzeichen korrigiert",
+ "Текст исправлен": "Text korrigiert",
+ "Слово исправлено": "Wort korrigiert",
+ "Сайт Axel Keys": "Axel-Keys-Website",
+ "Telegram автора": "Telegram des Autors",
+ "Работает с Axel Keys — бесплатным умным вводом для Windows, автор Axel. Программа исправляет опечатки, раскладку и пробелы, а остров показывает, что слово исправлено. Сам текст Atoll не получает.": "Arbeitet mit Axel Keys, der kostenlosen smarten Eingabe für Windows von Axel. Es korrigiert Tippfehler, Tastaturlayout und Leerzeichen, und die Insel zeigt, dass ein Wort korrigiert wurde. Den Text selbst bekommt Atoll nie.",
+ "Показывать исправления Axel Keys на острове": "Korrekturen von Axel Keys auf der Insel zeigen",
+ "Axel Keys включена. Раскладку сейчас исправляет она, а исправление Atoll отдыхает, чтобы не менять слово дважды.": "Axel Keys ist aktiv. Es korrigiert jetzt das Layout, und die Korrektur von Atoll pausiert, damit kein Wort zweimal geändert wird.",
+ "Axel Keys на паузе.": "Axel Keys ist pausiert.",
+ "Axel Keys сейчас не запущена.": "Axel Keys läuft gerade nicht.",
+ "Автор Atoll": "Autor von Atoll",
+ "Telegram-канал Atoll": "Atoll auf Telegram",
+ "Новости, бета-версии и ваши идеи": "Neuigkeiten, Betas und deine Ideen",
+ "Что нового в {0}": "Neu in {0}",
+ "Поддерживаемые программы": "Unterstützte Programme"
 }

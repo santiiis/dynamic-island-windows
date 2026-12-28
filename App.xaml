@@ -1141,11 +1141,11 @@
             <Grid>
               <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="12" Opacity="0"/>
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="12" Opacity="0"/>
-              <StackPanel Orientation="Horizontal" Margin="10,8">
+              <DockPanel Margin="10,6,4,6">
                 <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}"
                            FontSize="13" VerticalAlignment="Center" Width="20"/>
-                <ContentPresenter VerticalAlignment="Center" Margin="6,0,0,0"/>
-              </StackPanel>
+                <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="6,0,0,0"/>
+              </DockPanel>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">

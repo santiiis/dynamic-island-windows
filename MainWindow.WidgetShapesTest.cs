@@ -303,7 +303,7 @@ public partial class MainWindow
         [
             "ThemeGallery,LookHost,NewYearHost,LiteSwitch", "CharacterGallery", "IslandTopHost,HomeActionsChip,IslandHost",
             "HoverSwitch,HoverDelayHost,PlacePerAppSwitch,HideAppChips,GameStatsSwitch", "NotifySwitch,CapsSwitch,DiscordShowSwitch,SoundHost",
-            "CommandBox,ShotModeBox,CaptureSwitch,OpenHotkeyBox", "ClaudeHooksButton", "LanguageBox,UpdatesTile,AutostartSwitch,UninstallButton", "CheckHost",
+            "CommandBox,ShotModeBox,CaptureSwitch,OpenHotkeyBox", "ClaudeHooksButton", "PartnersHost", "LanguageBox,UpdatesTile,AutostartSwitch,UninstallButton", "WhatsNewHost", "CheckHost",
         ];
         Check($"{SettingsNav.Children.Count} pages ({string.Join(", ", SettingsNav.Children.OfType<RadioButton>().Select(r => r.Content))})", SettingsNav.Children.Count == want.Length);
         for (int i = 0; i < SettingsNav.Children.Count && i < want.Length; i++)
@@ -314,6 +314,21 @@ public partial class MainWindow
             var sec = (FrameworkElement)SettingsSections.Children[i];
             var missing = want[i].Split(',').Where(n => FindName(n) is not FrameworkElement e || !sec.IsAncestorOf(e)).ToList();
             Check($"page {i + 1} '{nav.Content}': {(missing.Count == 0 ? "has all it should" : "missing " + string.Join(", ", missing))}", missing.Count == 0);
+            if (sec.IsAncestorOf(WhatsNewHost) || sec.IsAncestorOf(PartnersHost))
+            {
+                var last = (FrameworkElement)SettingsNav.Children[SettingsNav.Children.Count - 1];
+                double bottom = last.TranslatePoint(new Point(0, last.ActualHeight), SettingsNav).Y;
+                Check($"the sidebar fits: {bottom:0} of {SettingsNav.ActualHeight:0}", bottom <= SettingsNav.ActualHeight + 0.5);
+                var whole = new RenderTargetBitmap((int)(SettingsPage.ActualWidth * 2), (int)(SettingsPage.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32);
+                var bg = new DrawingVisual();
+                using (var dc = bg.RenderOpen())
+                {
+                    dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E)), null, new Rect(SettingsPage.RenderSize));
+                    dc.DrawRectangle(new VisualBrush(SettingsPage) { Stretch = Stretch.None }, null, new Rect(SettingsPage.RenderSize));
+                }
+                whole.Render(bg);
+                CaptureService.SavePng(whole, Path.Combine(dir, sec.IsAncestorOf(PartnersHost) ? "settings-partners.png" : "settings-whatsnew.png"));
+            }
             if (i == SettingsNav.Children.Count - 1) continue;   // the check page: the PC's own state, no picture
             double k = Dpi, w = sec.ActualWidth, h = sec.ActualHeight;
             if (w < 10 || h < 10) continue;

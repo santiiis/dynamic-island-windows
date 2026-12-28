@@ -18,6 +18,7 @@ public partial class MainWindow
     private void WatchKeyboard()
     {
         if (_demoMedia != null) return;
+        WatchAxelKeys();
         SyncLayoutFix();
         bool caps = (Native.GetKeyState(0x14) & 1) != 0;
         if (_capsWas != null && caps != _capsWas && _settings.ShowCapsLock)
